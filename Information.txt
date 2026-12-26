@@ -1,0 +1,23 @@
+
+Relé de estado sólido
+
+ESPECIFICACIONES
+
+- 2 Reles de estado solido OMRON G3MB-202P
+- Voltaje de control 5V DC
+- Voltaje de carga 240V AC (EXCLUSIVAMENTE AC)
+- Corriente maxima 2A
+- Circuito de amortiguamiento integrado
+- Terminales bornera KF301 incluidos
+
+Nota: Dependiendo el lote el modulo de rele puede activarse con un 0 digital o con un 1 digital.
+
+NIVELES DE VOLTAJE DE CONTROL
+
+- Nivel Bajo 0 - 2.5V = Rele Cerrado
+- Nivel Alto 3.3 - 5v = Rele Abierto
+
+
+LA COMPRA INCLUYE
+
+- 1 Modulo de 2 Reles de estado solido OMRON G3MB-202P

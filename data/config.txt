@@ -1,0 +1,1 @@
+Homewireless 2.4GHz;System99;140.0;40.0;TanqueSegundario;System99;192.168.6.1
