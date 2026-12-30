@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel del medidor virtual</title>
+<style>
+:root{color-scheme:light dark;--fondo:#fdfdfd;--texto:#1a1a1a;--borde:#cbd5df;--suave:#eaf0f6;--acento:#174a78;--alerta:#9a3412}
+@media (prefers-color-scheme:dark){:root{--fondo:#15191e;--texto:#e6e9ed;--borde:#3a4654;--suave:#22303f;--acento:#7fb8e6;--alerta:#fdba74}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;margin:0;padding:20px 24px;background:var(--fondo);color:var(--texto)}
+h1{font-size:1.5rem;margin:0 0 16px;padding-bottom:.3em;border-bottom:3px solid var(--acento)}
+h2{font-size:1.1rem;margin:0 0 10px}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,2fr);gap:24px;align-items:start}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+section{margin-bottom:24px}
+label{display:flex;justify-content:space-between;gap:12px;margin-top:12px}
+output{font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acento)}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;padding:8px 14px;border:1px solid var(--borde);border-radius:6px;background:var(--suave);color:inherit;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--borde);padding:7px 9px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead{background:var(--suave)}
+#aviso{color:var(--alerta);font-weight:600;margin:0 0 16px}
+#aviso:empty{display:none}
+.fila a{color:var(--acento);align-self:center}
+.nota{font-size:.9em;margin:8px 0}
+iframe{width:100%;height:740px;border:1px solid var(--borde);border-radius:6px;background:#fff}
+</style>
+</head>
+<body>
+<h1>Panel del medidor virtual</h1>
+<p id="aviso" role="status"></p>
+<main>
+<div>
+  <section>
+    <h2>Tanque secundario</h2>
+    <label for="nivel_cm">Altura de agua <output id="v_nivel_cm"></output></label>
+    <input type="range" id="nivel_cm" min="0" max="105" step="0.5">
+    <div class="fila">
+      <button data-caudal="2">Llenar</button>
+      <button data-caudal="-2">Vaciar</button>
+      <button data-caudal="0">Detener</button>
+      <button data-llave="sensor_conectado" data-si="Desconectar sensor" data-no="Conectar sensor"></button>
+    </div>
+  </section>
+  <section>
+    <h2>Tanque principal</h2>
+    <label for="nivel_principal_cm">Altura de agua <output id="v_nivel_principal_cm"></output></label>
+    <input type="range" id="nivel_principal_cm" min="0" max="105" step="0.5">
+    <label for="senal_enlace_dbm">Señal que recibe del secundario <output id="v_senal_enlace_dbm"></output></label>
+    <input type="range" id="senal_enlace_dbm" min="-90" max="-30" step="1">
+    <div class="fila">
+      <button data-llave="hay_enlace" data-si="Cortar el enlace" data-no="Restablecer el enlace"></button>
+      <button data-llave="sensor_principal" data-si="Desconectar su sensor" data-no="Conectar su sensor"></button>
+    </div>
+    <p class="nota" id="principal_wifi"></p>
+  </section>
+  <section>
+    <h2>Condiciones de prueba</h2>
+    <p class="nota">Valen para los dos tanques.</p>
+    <label for="temperatura_c">Temperatura del aire <output id="v_temperatura_c"></output></label>
+    <input type="range" id="temperatura_c" min="-10" max="50" step="1">
+    <label for="ruido_cm">Olas o ruido (desvío) <output id="v_ruido_cm"></output></label>
+    <input type="range" id="ruido_cm" min="0" max="10" step="0.5">
+    <label for="ecos_falsos_pct">Lecturas con eco falso <output id="v_ecos_falsos_pct"></output></label>
+    <input type="range" id="ecos_falsos_pct" min="0" max="100" step="5">
+  </section>
+  <section>
+    <h2>WiFi de la casa, para el secundario</h2>
+    <label for="senal1_dbm">Señal de la primera red <output id="v_senal1_dbm"></output></label>
+    <input type="range" id="senal1_dbm" min="-90" max="-30" step="1">
+    <label for="senal2_dbm">Señal de la segunda red <output id="v_senal2_dbm"></output></label>
+    <input type="range" id="senal2_dbm" min="-90" max="-30" step="1">
+    <div class="fila">
+      <button data-llave="hay_red1" data-si="Apagar la primera" data-no="Encender la primera"></button>
+      <button data-llave="hay_red2" data-si="Apagar la segunda" data-no="Encender la segunda"></button>
+    </div>
+    <p class="nota">Más cerca de 0 es mejor señal. El equipo compara las dos solo cuando busca red: al encender o después de un corte.</p>
+  </section>
+  <section>
+    <h2>Comparación en el secundario</h2>
+    <table>
+      <thead><tr><th></th><th>Tanque</th><th>Equipo</th></tr></thead>
+      <tbody>
+        <tr><td>Distancia</td><td id="r_dist"></td><td id="m_dist"></td></tr>
+        <tr><td>Llenado</td><td id="r_porc"></td><td id="m_porc"></td></tr>
+        <tr><td>Volumen</td><td id="r_lit"></td><td id="m_lit"></td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<section>
+  <h2>Página del equipo</h2>
+  <div class="fila">
+    <button data-equipo="secundario">Tanque secundario</button>
+    <button data-equipo="principal">Tanque principal</button>
+    <a id="aparte" target="_blank" rel="noopener">Abrir en otra pestaña</a>
+  </div>
+  <p class="nota">Configuración pide usuario <b>admin</b> y la clave de la red propia; la inicial es <b>cambiar-1234</b>.</p>
+  <iframe id="equipo" title="Página del ESP-01"></iframe>
+  <div class="fila">
+    <button data-ir="/">Nivel</button>
+    <button data-ir="/estadisticas">Estadísticas</button>
+    <button data-ir="/config">Configuración</button>
+  </div>
+  <div class="fila"><button data-llave="ver_simulado" data-si="Volver al historial del equipo" data-no="Ver estadísticas con datos simulados"></button></div>
+  <p class="nota">Los datos simulados son 35 días inventados. No se guardan ni se mezclan con el historial del equipo.</p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const UNIDAD = {nivel_cm: " cm", temperatura_c: " °C", ruido_cm: " cm", ecos_falsos_pct: " %", senal1_dbm: " dBm", senal2_dbm: " dBm", nivel_principal_cm: " cm", senal_enlace_dbm: " dBm"};
+const ENLACE = {intentando: w => `Conectando con ${w.red}`, conectada: w => `Conectado a ${w.red}`, buscando: () => "Buscando las redes", esperando: w => `${w.red}: ${w.motivo}. Reintento en ${w.proximo_intento_s} s`, sin_configurar: () => "Sin red configurada"};
+let estado = {}, tocando = null, equipo = "secundario", pagina = "/";
+
+async function ajustar(datos) {
+  await fetch("/sim/ajustar", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)});
+  await actualizar();
+}
+
+// El principal es otro equipo: atiende en su propio puerto.
+function mostrarPagina() {
+  const origen = equipo === "principal" ? `${location.protocol}//${location.hostname}:${estado.puerto_principal}` : location.origin;
+  $("equipo").src = $("aparte").href = origen + pagina;
+  document.querySelectorAll("[data-equipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.equipo === equipo));
+}
+
+async function actualizar() {
+  try {
+    estado = await (await fetch("/sim/estado")).json();
+  } catch (e) {
+    $("aviso").textContent = "El programa medidor_virtual.py no responde.";
+    return;
+  }
+  $("aviso").textContent = estado.reiniciando ? "El equipo del secundario se está reiniciando." : estado.aviso;
+  for (const id in UNIDAD) {
+    if (tocando !== id) $(id).value = estado[id];
+    $("v_" + id).textContent = Number(tocando === id ? $(id).value : estado[id]).toFixed(id.endsWith("dbm") ? 0 : 1) + UNIDAD[id];
+  }
+  document.querySelectorAll("[data-caudal]").forEach(b =>
+    b.setAttribute("aria-pressed", Math.sign(b.dataset.caudal) === Math.sign(estado.caudal_cm_s)));
+  document.querySelectorAll("[data-llave]").forEach(b => {
+    b.textContent = estado[b.dataset.llave] ? b.dataset.si : b.dataset.no;
+  });
+  $("principal_wifi").textContent = "Su equipo: " + (estado.principal_reiniciando ? "reiniciando" : ENLACE[estado.principal_wifi.estado](estado.principal_wifi)) + ".";
+  $("r_dist").textContent = estado.distancia_real_cm.toFixed(1) + " cm";
+  $("r_porc").textContent = estado.porcentaje_real.toFixed(1) + " %";
+  $("r_lit").textContent = estado.litros.toFixed(0) + " l";
+}
+
+async function medir() {
+  let valores = ["Sin respuesta", "Sin respuesta", "Sin respuesta"];
+  try {
+    const d = await (await fetch("/nivel")).json();
+    valores = d.estado === "ok"
+      ? [d.distancia_cm.toFixed(1) + " cm", d.porcentaje + " %", d.litros + " l"]
+      : Array(3).fill(d.estado === "iniciando" ? "Midiendo" : "Sin lectura");
+  } catch (e) { /* el equipo se está reiniciando */ }
+  ["m_dist", "m_porc", "m_lit"].forEach((id, i) => { $(id).textContent = valores[i]; });
+}
+
+for (const id in UNIDAD) {
+  $(id).addEventListener("input", () => {
+    tocando = id;
+    ajustar(id === "nivel_cm" ? {nivel_cm: +$(id).value, caudal_cm_s: 0} : {[id]: +$(id).value});
+  });
+  $(id).addEventListener("change", () => { tocando = null; });
+}
+document.querySelectorAll("[data-caudal]").forEach(b =>
+  b.addEventListener("click", () => ajustar({caudal_cm_s: +b.dataset.caudal})));
+document.querySelectorAll("[data-llave]").forEach(b =>
+  b.addEventListener("click", async () => {
+    await ajustar({[b.dataset.llave]: !estado[b.dataset.llave]});
+    if (b.dataset.llave === "ver_simulado") { pagina = "/estadisticas"; mostrarPagina(); }
+  }));
+document.querySelectorAll("[data-ir]").forEach(b =>
+  b.addEventListener("click", () => { pagina = b.dataset.ir; mostrarPagina(); }));
+document.querySelectorAll("[data-equipo]").forEach(b =>
+  b.addEventListener("click", () => { equipo = b.dataset.equipo; mostrarPagina(); }));
+setInterval(actualizar, 300);
+setInterval(medir, 1000);
+actualizar();
+medir();
+mostrarPagina();
+</script>
+</body>
+</html>

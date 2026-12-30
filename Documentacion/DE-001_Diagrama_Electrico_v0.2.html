@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — DE-001 — Diagrama eléctrico —
+v0.2</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--de-001--diagrama-eléctrico--v02">Medidor
+de nivel de agua — DE-001 — Diagrama eléctrico — v0.2</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>DE-001</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.2 (reemplaza a v0.1, que se conserva)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>27/12/2026</td>
+</tr>
+<tr class="even">
+<td>Estado</td>
+<td><strong>Preliminar.</strong> La fuente de 5 V a 3,3 V la confirmó el
+usuario; quedan datos por verificar en un equipo armado (§3)</td>
+</tr>
+<tr class="odd">
+<td>Origen</td>
+<td>Código, firmware compilado y respuestas del usuario. No hay esquema
+previo ni fotos</td>
+</tr>
+<tr class="even">
+<td>Cambios</td>
+<td>Incorpora la fuente de 5 V a 3,3 V (C-02) y retira el relé, que es
+de otro proyecto (C-05)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-diagrama">1. Diagrama</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTgwIDcyMCIgd2lkdGg9IjExODAiIGhlaWdodD0iNzIwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCI+PHRpdGxlPkRpYWdyYW1hIGVsw6ljdHJpY28gZGVsIG1lZGlkb3IgZGUgbml2ZWw8L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MjAiIGZpbGw9IiNmZmYiLz4KPHRleHQgeD0iNTkwIiB5PSIzMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9JzYwMCc+TWVkaWRvciBkZSBuaXZlbCBkZSBhZ3VhOiBkaWFncmFtYSBlbMOpY3RyaWNvIHYwLjI8L3RleHQ+CjxyZWN0IHg9IjQwIiB5PSI5MCIgd2lkdGg9IjE3MCIgaGVpZ2h0PSIxMTAiIHJ4PSI0IiBmaWxsPSIjZmZmNmUwIiBzdHJva2U9IiNiMjZhMDAiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtZGFzaGFycmF5PSc3IDQnLz4KPHRleHQgeD0iMTI1IiB5PSIxMjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPkZ1ZW50ZTwvdGV4dD4KPHRleHQgeD0iMTI1IiB5PSIxNDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID4yMjAgVkNBIGEgNSBWQ0M8L3RleHQ+Cjx0ZXh0IHg9IjEyNSIgeT0iMTcwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0nNjAwJz5TVVBVRVNUTyAoUzEpPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIxNSwxMTUgNDAsMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIxNSwxNzUgNDAsMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8dGV4dCB4PSIxNCIgeT0iMTA2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID5MPC90ZXh0Pgo8dGV4dCB4PSIxNCIgeT0iMTk1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID5OPC90ZXh0Pgo8cmVjdCB4PSI0MDAiIHk9IjkwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjExMCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjQ5MCIgeT0iMTI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5GdWVudGU8L3RleHQ+Cjx0ZXh0IHg9IjQ5MCIgeT0iMTQ2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiA+NSBWIGEgMywzIFY8L3RleHQ+Cjx0ZXh0IHg9IjQ5MCIgeT0iMTcwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEyIiA+bW9kZWxvIGEgaWRlbnRpZmljYXIgKFMyKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjEwLDExNSA0MDAsMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiNjNjI4MjgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8dGV4dCB4PSIzMDAiIHk9IjEwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2MjgyOCIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+KzUgVjwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjEwLDE4MCAyNTAsMTgwIDI1MCwyMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI1MCwyMTUgMjUwLDIyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjM2LDIyNSAyNjQsMjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI0MSwyMzEgMjU5LDIzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjQ2LDIzNyAyNTQsMjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI0OTAsMjAwIDQ5MCwyMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjQ5MCwyMTUgNDkwLDIyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNDc2LDIyNSA1MDQsMjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjQ4MSwyMzEgNDk5LDIzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNDg2LDIzNyA0OTQsMjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8cmVjdCB4PSI3ODAiIHk9IjkwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjMwMCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9Ijg4MCIgeT0iMjMyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0nNjAwJz5FU1AtMDE8L3RleHQ+Cjx0ZXh0IHg9Ijg4MCIgeT0iMjU0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiA+KEVTUDgyNjYsIDEgTUIpPC90ZXh0Pgo8dGV4dCB4PSI3OTAiIHk9IjEyMCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+VkNDPC90ZXh0Pgo8dGV4dCB4PSI3OTAiIHk9IjE1NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+Q0hfUEQgKEVOKTwvdGV4dD4KPHRleHQgeD0iNzkwIiB5PSIxOTAiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkdORDwvdGV4dD4KPHRleHQgeD0iNzkwIiB5PSIyOTUiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkdQSU8wPC90ZXh0Pgo8dGV4dCB4PSI3OTAiIHk9IjM0NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+R1BJTzMgKFJYKTwvdGV4dD4KPHRleHQgeD0iOTcwIiB5PSIxMjAiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5HUElPMSAoVFgpPC90ZXh0Pgo8dGV4dCB4PSI5NzAiIHk9IjE3MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkdQSU8yPC90ZXh0Pgo8dGV4dCB4PSI5NzAiIHk9IjIyMCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPlJTVDwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNTgwLDExNSA3ODAsMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMDdiMDAiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8dGV4dCB4PSI2NDAiIHk9IjEwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2UwN2IwMCIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+KzMsMyBWPC90ZXh0Pgo8Y2lyY2xlIGN4PSI3NDAiIGN5PSIxMTUiIHI9IjQuNSIgZmlsbD0iI2UwN2IwMCIvPgo8cG9seWxpbmUgcG9pbnRzPSI3NDAsMTE1IDc0MCwxNTAgNzgwLDE1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTA3YjAwIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNzgwLDE4NSA3MzUsMTg1IDczNSwyMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjczNSwyMTUgNzM1LDIyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNzIxLDIyNSA3NDksMjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjcyNiwyMzEgNzQ0LDIzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNzMxLDIzNyA3MzksMjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8Y2lyY2xlIGN4PSI2ODAiIGN5PSIxMTUiIHI9IjQuNSIgZmlsbD0iI2UwN2IwMCIvPgo8cG9seWxpbmUgcG9pbnRzPSI2ODAsMTE1IDY4MCwxNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwN2IwMCIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjY2NSwxNjAgNjk1LDE2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNjY1LDE2OCA2OTUsMTY4IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI2ODAsMTY4IDY4MCwyMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjY4MCwyMTUgNjgwLDIyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNjY2LDIyNSA2OTQsMjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjY3MSwyMzEgNjg5LDIzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNjc2LDIzNyA2ODQsMjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8dGV4dCB4PSI2NjAiIHk9IjE2MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+QzE8L3RleHQ+Cjx0ZXh0IHg9IjY2MCIgeT0iMTc2IiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjExIiA+c3VnZXJpZG88L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9Ijk4MCwxMTUgMTAxMCwxMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1NjVjMCIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjx0ZXh0IHg9IjEwMTYiIHk9IjExMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+bW9uaXRvciBzZXJpZTwvdGV4dD4KPHRleHQgeD0iMTAxNiIgeT0iMTI4IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID4xMTUyMDAgYmF1ZGlvczwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iOTgwLDE2NSAxMDEwLDE2NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTk5IiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHRleHQgeD0iMTAxNiIgeT0iMTcwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiM2NjYiIGZvbnQtc2l6ZT0iMTIiID5zaW4gY29uZXhpw7NuPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI5ODAsMjE1IDEwMTAsMjE1IiBmaWxsPSJub25lIiBzdHJva2U9IiM5OTkiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8dGV4dCB4PSIxMDE2IiB5PSIyMjAiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzY2NiIgZm9udC1zaXplPSIxMiIgPnNpbiB1c28gZW4gZWwgY8OzZGlnbzwvdGV4dD4KPHJlY3QgeD0iNjAiIHk9IjQyMCIgd2lkdGg9IjIxMCIgaGVpZ2h0PSIyMjAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIxNTAiIHk9IjUyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxOCIgZm9udC13ZWlnaHQ9JzYwMCc+SEMtU1IwNDwvdGV4dD4KPHRleHQgeD0iMTUwIiB5PSI1NDIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID51bHRyYXNvbmlkbzwvdGV4dD4KPHRleHQgeD0iMjYwIiB5PSI0NTAiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5WQ0M8L3RleHQ+Cjx0ZXh0IHg9IjI2MCIgeT0iNDk1IiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+VFJJRzwvdGV4dD4KPHRleHQgeD0iMjYwIiB5PSI1NjUiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5FQ0hPPC90ZXh0Pgo8dGV4dCB4PSIyNjAiIHk9IjYyMCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkdORDwvdGV4dD4KPGNpcmNsZSBjeD0iMzQwIiBjeT0iMTE1IiByPSI0LjUiIGZpbGw9IiNjNjI4MjgiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzQwLDExNSAzNDAsNDQ1IDI3MCw0NDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjx0ZXh0IHg9IjM1MCIgeT0iNDAwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiNjNjI4MjgiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPis1IFY8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI3MCw0OTAgNjUwLDQ5MCA2NTAsMjkwIDc4MCwyOTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1NjVjMCIgc3Ryb2tlLXdpZHRoPSIyLjUiICAgLz4KPHRleHQgeD0iNTAwIiB5PSI0ODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxNTY1YzAiIGZvbnQtc2l6ZT0iMTMiID5UUklHOiBHUElPMCBhbCBzZW5zb3IgKDMsMyBWKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjcwLDYxNSAzMjAsNjE1IDMyMCw2MzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMyMCw2MzAgMzIwLDY0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzA2LDY0MCAzMzQsNjQwIiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMxMSw2NDYgMzI5LDY0NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzE2LDY1MiAzMjQsNjUyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyNzAsNTYwIDQxMCw1NjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIyLjUiICAgLz4KPHJlY3QgeD0iNDEwIiB5PSI1NDciIHdpZHRoPSI4MCIgaGVpZ2h0PSIyNiIgcng9IjAiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjQ1MCIgeT0iNTY1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5SMTwvdGV4dD4KPHRleHQgeD0iNDUwIiB5PSI1NDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTIiID4xIGvOqSAoUzMpPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI0OTAsNTYwIDcwMCw1NjAgNzAwLDM0MCA3ODAsMzQwIiBmaWxsPSJub25lIiBzdHJva2U9IiMyZTdkMzIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+CjxjaXJjbGUgY3g9IjU4MCIgY3k9IjU2MCIgcj0iNC41IiBmaWxsPSIjMmU3ZDMyIi8+Cjx0ZXh0IHg9IjcxMiIgeT0iNDcwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMyZTdkMzIiIGZvbnQtc2l6ZT0iMTMiID5FQ0hPIGRpdmlkaWRvPC90ZXh0Pgo8dGV4dCB4PSI3MTIiIHk9IjQ4NyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMmU3ZDMyIiBmb250LXNpemU9IjEzIiA+NSBWIOKGkiAzLDMzIFY8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjU4MCw1NjAgNTgwLDU4NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjIuNSIgICAvPgo8cmVjdCB4PSI1NjciIHk9IjU4NSIgd2lkdGg9IjI2IiBoZWlnaHQ9IjYwIiByeD0iMCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNTgwIiB5PSI2MjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSc2MDAnPlIyPC90ZXh0Pgo8dGV4dCB4PSI2MDIiIHk9IjYyMCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEyIiA+MiBrzqkgKFMzKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNTgwLDY0NSA1ODAsNjU1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiIHN0cm9rZS13aWR0aD0iMiIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI1ODAsNjU1IDU4MCw2NjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjU2Niw2NjUgNTk0LDY2NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIuNSIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI1NzEsNjcxIDU4OSw2NzEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjU3Niw2NzcgNTg0LDY3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjIyIiBzdHJva2Utd2lkdGg9IjIiICAgLz4KPHJlY3QgeD0iODMwIiB5PSI0MzAiIHdpZHRoPSIzMjAiIGhlaWdodD0iMjE1IiByeD0iNCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjOGFhIiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iODQ1IiB5PSI0NTUiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+UmVmZXJlbmNpYXM8L3RleHQ+CjxyZWN0IHg9Ijg0NiIgeT0iNDcwIiB3aWR0aD0iMzQiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI4OTAiIHk9IjQ4NCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+Y29uZmlybWFkbyAoY8OzZGlnbyBvIHVzdWFyaW8pPC90ZXh0Pgo8cmVjdCB4PSI4NDYiIHk9IjUwMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE4IiByeD0iNCIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWRhc2hhcnJheT0nNyA0Jy8+Cjx0ZXh0IHg9Ijg5MCIgeT0iNTE0IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5zdXB1ZXN0bywgYSB2ZXJpZmljYXIgZW4gZWwgZXF1aXBvPC90ZXh0Pgo8dGV4dCB4PSI4NDUiIHk9IjU0NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+UzE6IHRpcG8gZGUgZnVlbnRlIHkgY29ycmllbnRlPC90ZXh0Pgo8dGV4dCB4PSI4NDUiIHk9IjU2NiIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+UzI6IG1vZGVsbyBkZSBsYSBmdWVudGUgZGUgMywzIFY8L3RleHQ+Cjx0ZXh0IHg9Ijg0NSIgeT0iNTg3IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5TMzogdmFsb3JlcyBkZWwgZGl2aXNvciBSMS9SMjwvdGV4dD4KPHRleHQgeD0iODQ1IiB5PSI2MTIiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPlYoR1BJTzMpID0gNSBWIMK3IDJrLygxaysyaykgPSAzLDMzIFY8L3RleHQ+Cjx0ZXh0IHg9Ijg0NSIgeT0iNjMyIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5Ub2RhcyBsYXMgbWFzYXMgc29uIGNvbXVuZXMuPC90ZXh0Pjwvc3ZnPgo=" alt="Diagrama eléctrico" /></p>
+<h2 id="2-conexiones">2. Conexiones</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Desde</th>
+<th>Hasta</th>
+<th>Señal</th>
+<th>Certeza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fuente +5 V</td>
+<td>HC-SR04 VCC</td>
+<td>5 V</td>
+<td>El comentario del código dice que el sensor se alimenta con 5 V</td>
+</tr>
+<tr class="even">
+<td>Fuente +5 V</td>
+<td>Entrada de la fuente de 3,3 V</td>
+<td>5 V</td>
+<td>Confirmado por el usuario</td>
+</tr>
+<tr class="odd">
+<td>Fuente de 3,3 V</td>
+<td>ESP-01 VCC y CH_PD (EN)</td>
+<td>3,3 V</td>
+<td>Fuente confirmada por el usuario; EN a 3,3 V es necesario para que
+funcione</td>
+</tr>
+<tr class="even">
+<td>ESP-01 GPIO0</td>
+<td>HC-SR04 TRIG</td>
+<td>Disparo, 3,3 V</td>
+<td>Confirmado por el código</td>
+</tr>
+<tr class="odd">
+<td>HC-SR04 ECHO</td>
+<td>R1 → ESP-01 GPIO3 (RX)</td>
+<td>Eco, de 5 V a 3,33 V</td>
+<td>Pin confirmado por el código; valores, supuesto S3</td>
+</tr>
+<tr class="even">
+<td>GPIO3</td>
+<td>R2 → GND</td>
+<td>Divisor</td>
+<td>El comentario menciona el divisor; valores, supuesto S3</td>
+</tr>
+<tr class="odd">
+<td>ESP-01 GPIO1 (TX)</td>
+<td>Adaptador USB-serie</td>
+<td>Diagnóstico</td>
+<td>Opcional</td>
+</tr>
+<tr class="even">
+<td>Todas las masas</td>
+<td>GND común</td>
+<td>0 V</td>
+<td>Necesario</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-supuestos-a-verificar">3. Supuestos a verificar</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Supuesto</th>
+<th>Cómo verificarlo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>S1</td>
+<td>Los 5 V salen de una fuente de 220 VCA</td>
+<td>Leer la etiqueta: tensión y corriente de salida</td>
+</tr>
+<tr class="even">
+<td>S2</td>
+<td>Modelo y corriente de la fuente de 5 V a 3,3 V</td>
+<td>Leer la inscripción del componente o la placa. Medir la tensión en
+VCC: debe dar unos 3,3 V</td>
+</tr>
+<tr class="odd">
+<td>S3</td>
+<td>R1 = 1 kΩ y R2 = 2 kΩ</td>
+<td>Leer los colores o medir con el tester, sin alimentación</td>
+</tr>
+<tr class="even">
+<td>S4</td>
+<td>ECHO va a GPIO3 (RX)</td>
+<td>Seguir el cable desde el pin ECHO, a través de R1, hasta el
+ESP-01</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>El ESP-01 no debe recibir 5 V.</strong> El rango de trabajo
+del ESP8266 es de 2,5 a 3,6 V.</p>
+<h2 id="4-por-qué-echo-va-a-gpio3-y-no-a-gpio2">4. Por qué ECHO va a
+GPIO3 y no a GPIO2</h2>
+<p>El comentario de la versión 1 del programa decía GPIO2, pero
+<code>ECHO_PIN</code> valía 3, y el firmware compilado también usa el
+pin 3. La versión 2 mantiene GPIO3.</p>
+<p>Hay una buena razón para ese cambio. GPIO2 debe estar en alto o sin
+conexión al encender, y ECHO está en bajo cuando el sensor no mide.
+Conectado a GPIO2, <strong>podría impedir el arranque</strong>. Es una
+deducción; falta que el usuario confirme el cableado.</p>
+<p>La contra es que GPIO3 también es RX, el pin por el que se carga el
+programa. Por eso conviene desconectar ECHO al programar.</p>
+<h2 id="5-cálculos">5. Cálculos</h2>
+<p><strong>Divisor de ECHO</strong>, con los valores supuestos:</p>
+<pre><code>V(GPIO3) = 5 V · R2 / (R1 + R2) = 5 · 2 / 3 = 3,33 V
+Corriente = 5 V / 3 kΩ = 1,7 mA</code></pre>
+<p><strong>Consumo:</strong></p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Componente</th>
+<th>Corriente</th>
+<th>Fuente del dato</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HC-SR04</td>
+<td>15 mA típico, 20 mA máximo</td>
+<td>Manual del HC-SR04</td>
+</tr>
+<tr class="even">
+<td>ESP8266</td>
+<td>80 mA promedio; fuente recomendada de 500 mA</td>
+<td>Guía de diseño de Espressif</td>
+</tr>
+</tbody>
+</table></div>
+<p>Una fuente de <strong>5 V y 1 A</strong> cubre ambos con margen. Si
+la fuente de 3,3 V es un regulador lineal, con 80 mA disipa (5 − 3,3) ·
+0,08 = 0,14 W.</p>
+<p>El capacitor C1 junto al ESP-01 (por ejemplo 100 a 470 µF) es una
+<strong>sugerencia</strong> para los picos de WiFi. No se sabe si el
+equipo lo tiene.</p>
+<h2 id="6-pines-del-esp-01">6. Pines del ESP-01</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Pin</th>
+<th>Uso en el equipo</th>
+<th>Condición al encender</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GPIO0</td>
+<td>TRIG</td>
+<td>En alto para arrancar; en bajo entra en modo programación</td>
+</tr>
+<tr class="even">
+<td>GPIO1 (TX)</td>
+<td>Mensajes de diagnóstico</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>GPIO2</td>
+<td>Libre</td>
+<td>En alto o sin conexión</td>
+</tr>
+<tr class="even">
+<td>GPIO3 (RX)</td>
+<td>ECHO</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>CH_PD (EN)</td>
+<td>A 3,3 V</td>
+<td>En alto; no debe quedar sin conectar</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-seguridad">7. Seguridad</h2>
+<ul>
+<li>La fuente está conectada a <strong>220 V</strong>: conviene ubicarla
+fuera del tanque, en un lugar seco, y llevar al sensor solo los 5
+V.</li>
+<li>Usar una fuente cerrada y aislada, sobre un circuito con disyuntor
+diferencial.</li>
+<li>El HC-SR04 común no es estanco. La condensación dentro del tanque
+puede dañarlo.</li>
+</ul>
+<h2 id="8-fuentes">8. Fuentes</h2>
+<ul>
+<li><a href="https://documentation.espressif.com/esp8266_hardware_design_guidelines_en.pdf">Guía
+de diseño de hardware del ESP8266</a>, Espressif.</li>
+<li><a href="https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/boot-mode-selection.html">Selección
+del modo de arranque del ESP8266</a>, Espressif.</li>
+<li><a href="https://web.eece.maine.edu/%7Ezhu/book/lab/HC-SR04%20User%20Manual.pdf">Manual
+del HC-SR04</a>.</li>
+</ul>
+</body></html>

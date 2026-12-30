@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Nivel de los tanques</title>
+</head>
+<body style="font-family: Arial; padding: 24px">
+  <h1>Nivel de los tanques</h1>
+  <ul id="tanques"><li>Consultando...</li></ul>
+
+  <script>
+    // Dirección del medidor. Si .local no funciona, poner su IP.
+    const EQUIPO = new URLSearchParams(location.search).get("equipo") || "http://tanque-secundario.local";
+
+    async function actualizar() {
+      let textos;
+      try {
+        const d = await (await fetch(EQUIPO + "/nivel", { cache: "no-store" })).json();
+        const tanques = [{ ...d, vigente: true }];
+        if (d.otro) tanques.push(d.otro);
+        textos = tanques.map(t => `${t.nombre}: ` +
+          (!t.vigente ? "sin conexión" : t.estado !== "ok" ? "sin lectura" : `${t.porcentaje} %, ${t.litros} litros`));
+      } catch (e) {
+        textos = ["El equipo no contesta"];
+      }
+      document.getElementById("tanques").replaceChildren(...textos.map(t => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        return li;
+      }));
+    }
+    actualizar();
+    setInterval(actualizar, 5000);
+  </script>
+</body>
+</html>

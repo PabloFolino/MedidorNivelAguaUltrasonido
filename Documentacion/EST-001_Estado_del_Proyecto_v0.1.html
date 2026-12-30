@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — EST-001 — Estado del proyecto y
+próximos pasos — v0.1</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--est-001--estado-del-proyecto-y-próximos-pasos--v01">Medidor
+de nivel de agua — EST-001 — Estado del proyecto y próximos pasos —
+v0.1</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>EST-001</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.1 (primera versión)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>26/12/2026</td>
+</tr>
+<tr class="even">
+<td>Estado</td>
+<td>Informe para revisión del usuario</td>
+</tr>
+<tr class="odd">
+<td>Origen</td>
+<td>Pedido del usuario del 26/12/2026: estudiar el código, hacer un
+estado general y proponer los pasos siguientes</td>
+</tr>
+<tr class="even">
+<td>Qué se revisó</td>
+<td><code>src/main.cpp</code>, <code>data/</code>,
+<code>platformio.ini</code>, <code>Information.txt</code>,
+<code>include/</code>, <code>Modelos3D/</code> (STL y G-code), y el
+último firmware compilado
+(<code>.pio/build/esp01_1m/firmware.elf</code>)</td>
+</tr>
+<tr class="odd">
+<td>Qué no se verificó</td>
+<td>El equipo físico, el cableado, la fuente y la medición real. No se
+modificó ni se volvió a compilar el código</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumen">1. Resumen</h2>
+<p>El medidor está <strong>programado y compilado</strong>: el ESP-01
+lee un HC-SR04, calcula el porcentaje de llenado y lo muestra en una
+página web propia, con otra página para configurarlo. La caja está
+diseñada hasta la versión 7, con G-code listo para imprimir.</p>
+<p>Faltan tres cosas para darlo por terminado: <strong>confirmar el
+circuito</strong>, <strong>corregir las fallas de la §4</strong> y
+<strong>probarlo con agua</strong>. No hay registro de pruebas en la
+carpeta del proyecto.</p>
+<h2 id="2-estado-por-componente">2. Estado por componente</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Componente</th>
+<th>Estado</th>
+<th>Detalle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Firmware</td>
+<td>Compilado el 02/08/2025</td>
+<td>368 752 bytes; ocupa el 48 % del espacio para programa (761 840
+bytes) y 30 148 bytes de RAM estática (37 % de 80 KB)</td>
+</tr>
+<tr class="even">
+<td>Página de nivel</td>
+<td>Funciona según el código</td>
+<td>Se actualiza cada 2 s</td>
+</tr>
+<tr class="odd">
+<td>Página de configuración</td>
+<td>Funciona según el código</td>
+<td>Guarda 7 parámetros y reinicia</td>
+</tr>
+<tr class="even">
+<td>Circuito</td>
+<td><strong>Sin documentar hasta hoy</strong></td>
+<td>Primer diagrama en <a href="DE-001_Diagrama_Electrico_v0.1.html">DE-001</a>, con 3 supuestos a
+verificar</td>
+</tr>
+<tr class="odd">
+<td>Caja 3D</td>
+<td>Diseño v7 con G-code</td>
+<td>Detalle en <a href="MEC-001_Piezas_3D_v0.1.html">MEC-001</a></td>
+</tr>
+<tr class="even">
+<td>Pruebas</td>
+<td><strong>No hay</strong></td>
+<td><code>test/</code> solo tiene el texto de ejemplo de PlatformIO</td>
+</tr>
+<tr class="odd">
+<td>Documentación</td>
+<td>Empezada con esta versión</td>
+<td><code>README.rst</code> es el de un ejemplo de PlatformIO, no
+describe este proyecto</td>
+</tr>
+<tr class="even">
+<td>Simulación en CoppeliaSim</td>
+<td>No empezada</td>
+<td>El contrato a simular está en <a href="DT-FW-001_Firmware_y_Algoritmos_v0.1.html">DT-FW-001 §9</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-datos-a-confirmar-por-el-usuario">3. Datos a confirmar por el
+usuario</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Pregunta</th>
+<th>Por qué importa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C&#8209;01</td>
+<td>¿ECHO está cableado a GPIO3 (RX)?</td>
+<td>El comentario del código dice GPIO2, pero el programa y el firmware
+compilado usan GPIO3.</td>
+</tr>
+<tr class="even">
+<td>C&#8209;02</td>
+<td>¿Qué fuente es, y de dónde salen los 3,3 V del ESP-01?</td>
+<td>El ESP-01 no admite 5 V en su alimentación.</td>
+</tr>
+<tr class="odd">
+<td>C&#8209;03</td>
+<td>¿Qué resistencias tiene el divisor de ECHO?</td>
+<td>Protegen la entrada del ESP-01.</td>
+</tr>
+<tr class="even">
+<td>C&#8209;04</td>
+<td>¿Hay uno o dos equipos (tanque principal de 2000 l y secundario de
+500 l)?</td>
+<td>El código actual es el del secundario, pero quedan restos del
+principal.</td>
+</tr>
+<tr class="odd">
+<td>C&#8209;05</td>
+<td>¿Se va a usar el relé de estado sólido de
+<code>Information.txt</code>?</td>
+<td>No hay código que lo maneje.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-hallazgos">4. Hallazgos</h2>
+<h3 id="41-gravedad-alta">4.1 Gravedad alta</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Hallazgo</th>
+<th>Consecuencia</th>
+<th>Corrección propuesta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A&#8209;01</td>
+<td>Las claves de WiFi están escritas en <code>data/config.txt</code> y
+en <code>main.cpp:76</code>, y ya se subieron a un repositorio
+<strong>público</strong>.</td>
+<td>Cualquiera puede leerlas, también en el historial de Git.</td>
+<td>Cambiar las claves; sacar <code>config.txt</code> del repositorio y
+dejar un ejemplo sin datos reales.</td>
+</tr>
+<tr class="even">
+<td>A&#8209;02</td>
+<td><code>/config.json</code> entrega las dos claves sin pedir
+contraseña, y <code>/config</code> permite cambiarlas.</td>
+<td>Quien esté en la misma red las ve y puede reconfigurar el
+equipo.</td>
+<td>No devolver las claves y pedir usuario y contraseña para
+configurar.</td>
+</tr>
+<tr class="odd">
+<td>A&#8209;03</td>
+<td>Si el sensor no responde, el equipo informa <strong>0
+%</strong>.</td>
+<td>Una falla del sensor parece un tanque vacío. Solo la distingue el
+texto «-1.0 cm».</td>
+<td>Agregar un campo de estado al JSON y mostrar «Sin lectura».</td>
+</tr>
+<tr class="even">
+<td>A&#8209;04</td>
+<td><code>POST /config</code> usa cada parámetro sin comprobar que
+exista (<code>main.cpp:253-259</code>).</td>
+<td>Un pedido incompleto lee un puntero nulo y puede reiniciar el
+equipo.</td>
+<td>Validar antes de usar y responder error 400.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-gravedad-media">4.2 Gravedad media</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Hallazgo</th>
+<th>Consecuencia</th>
+<th>Corrección propuesta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M&#8209;01</td>
+<td>Cada resultado sale de <strong>una sola medición</strong>.</td>
+<td>Las olas o un eco falso hacen saltar el valor.</td>
+<td>Mediana de 5 mediciones.</td>
+</tr>
+<tr class="even">
+<td>M&#8209;02</td>
+<td>No se comprueba que <code>altura</code> sea mayor que
+<code>offset</code>.</td>
+<td>Si son iguales puede dividir 0 por 0 y la página muestra «Error»; si
+es menor, el porcentaje sale invertido.</td>
+<td>Validar en la página y en el firmware.</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;03</td>
+<td>La configuración se separa con <code>;</code> y el JSON se arma a
+mano.</td>
+<td>Un nombre o clave con <code>;</code>, comillas o <code>\</code> la
+rompe.</td>
+<td>Guardar en JSON con ArduinoJson.</td>
+</tr>
+<tr class="even">
+<td>M&#8209;04</td>
+<td>La velocidad del sonido es fija (equivale a unos 22 °C).</td>
+<td>A 0 °C y 140 cm mide 5,7 cm de más; a 40 °C, 4,2 cm de menos.</td>
+<td>Corregir por temperatura, o aceptar el error y documentarlo.</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;05</td>
+<td>La reconexión se decide contando 5 000 000 de vueltas del ciclo, no
+con un reloj.</td>
+<td>El tiempo real depende de la carga y no se conoce sin medirlo.</td>
+<td>Usar <code>millis()</code>.</td>
+</tr>
+<tr class="even">
+<td>M&#8209;06</td>
+<td>Si no monta la memoria de archivos, el arranque termina sin red ni
+página.</td>
+<td>El equipo queda inaccesible, sin aviso.</td>
+<td>Crear la red propia igual y mostrar el error.</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;07</td>
+<td><code>targets = uploadfs</code> en <code>platformio.ini</code> hace
+que «compilar» suba los archivos web.</td>
+<td>Obliga al procedimiento de doble carga anotado en el código, y
+<strong>pisa la configuración guardada</strong>.</td>
+<td>Quitar esa línea y usar los dos comandos de <a href="DT-FW-001_Firmware_y_Algoritmos_v0.1.html">DT-FW-001 §8</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-gravedad-baja">4.3 Gravedad baja</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Hallazgo</th>
+<th>Corrección propuesta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B&#8209;01</td>
+<td>El nombre y la capacidad del tanque están fijos en 5 lugares
+(<code>main.cpp</code>, <code>index.html</code>,
+<code>config.html</code>). El error 404 dice «TANQUE PRINCIPAL» en el
+equipo secundario.</td>
+<td>Que sean parámetros de configuración: un solo firmware para los dos
+tanques.</td>
+</tr>
+<tr class="even">
+<td>B&#8209;02</td>
+<td>Hay dos juegos distintos de valores por omisión (variables globales
+y <code>loadConfig()</code>).</td>
+<td>Dejar uno solo.</td>
+</tr>
+<tr class="odd">
+<td>B&#8209;03</td>
+<td>«Segundario» debería ser «Secundario». Cambiarlo modifica también el
+nombre de la red y la dirección <code>.local</code>.</td>
+<td>Decidirlo junto con B-01.</td>
+</tr>
+<tr class="even">
+<td>B&#8209;04</td>
+<td><code>NTPClient.h</code>, <code>NPTClient.h</code> (duplicado),
+<code>TimeLib.h</code> y <code>Timezone.h</code> no se usan.</td>
+<td>Eliminarlos.</td>
+</tr>
+<tr class="odd">
+<td>B&#8209;05</td>
+<td>Las versiones de las bibliotecas no están fijadas.</td>
+<td>Fijar las que hoy funcionan (DT-FW-001 §2).</td>
+</tr>
+<tr class="even">
+<td>B&#8209;06</td>
+<td>El formulario solo acepta centímetros enteros.</td>
+<td>Agregar <code>step=&quot;0.1&quot;</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-próximos-pasos-propuestos">5. Próximos pasos propuestos</h2>
+<p>El orden está pensado para terminar en pocos días: primero lo que
+bloquea lo demás.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Paso</th>
+<th>Qué se hace</th>
+<th>Quién</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Cambiar las claves de WiFi (A-01)</td>
+<td>Usuario</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Contestar C-01 a C-05; con eso se emite DE-001 v0.2 sin
+supuestos</td>
+<td>Usuario y Claude</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Firmware versión 2: A-02, A-03, A-04, M-01, M-02, M-05, M-06 y
+M-07</td>
+<td>Claude</td>
+<td>C-01 y C-04</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Medidor virtual en <code>CoppeliaSim/</code>, con la misma página
+web</td>
+<td>Claude</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Prueba en banco: comparar con cinta métrica a 40, 65, 90, 115 y 140
+cm, y desconectar el sensor</td>
+<td>Usuario</td>
+<td>Paso 3</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Instalación en el tanque y prueba de llenado</td>
+<td>Usuario</td>
+<td>Paso 5</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Manual de usuario y versión final de los documentos</td>
+<td>Claude</td>
+<td>Paso 6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Quedan para después, sin frenar la entrega: M-03, M-04 y los
+hallazgos de gravedad baja, salvo B-01 si hay dos equipos.</p>
+</body></html>

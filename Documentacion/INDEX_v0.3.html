@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — Índice de documentación — v0.3</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--índice-de-documentación--v03">Medidor
+de nivel de agua — Índice de documentación — v0.3</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>INDEX</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.3 (reemplaza a v0.2, que se conserva)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>28/12/2026</td>
+</tr>
+<tr class="even">
+<td>Contenido</td>
+<td>La última versión de cada documento</td>
+</tr>
+<tr class="odd">
+<td>Manifiesto asociado</td>
+<td><code>MANIFEST_SHA256_v0.3.json</code> (huella SHA-256 de cada
+archivo)</td>
+</tr>
+<tr class="even">
+<td>Se actualiza</td>
+<td>Cuando cambia un documento, sin sobrescribir el anterior</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="documentos">Documentos</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Documento</th>
+<th>Versión</th>
+<th>Qué es</th>
+<th>Estado</th>
+<th>Archivos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>EST-001</strong> — Estado del proyecto y próximos pasos</td>
+<td>0.3</td>
+<td>Respuestas del usuario, estado de los hallazgos, tareas pendientes y
+prueba de banco</td>
+<td>Para revisión</td>
+<td><a href="EST-001_Estado_del_Proyecto_v0.3.md">md</a> · <a href="EST-001_Estado_del_Proyecto_v0.3.html">html</a></td>
+</tr>
+<tr class="even">
+<td><strong>DT-FW-001</strong> — Firmware y algoritmos</td>
+<td>0.2</td>
+<td>Versión 2 del programa: los 6 algoritmos, rutas web, carga y
+pruebas</td>
+<td>Para revisión</td>
+<td><a href="DT-FW-001_Firmware_y_Algoritmos_v0.2.md">md</a> · <a href="DT-FW-001_Firmware_y_Algoritmos_v0.2.html">html</a></td>
+</tr>
+<tr class="odd">
+<td><strong>DE-001</strong> — Diagrama eléctrico</td>
+<td>0.3</td>
+<td>Esquema, fotos del equipo, conexiones, cálculos y seguridad</td>
+<td>Preliminar</td>
+<td><a href="DE-001_Diagrama_Electrico_v0.3.md">md</a> · <a href="DE-001_Diagrama_Electrico_v0.3.html">html</a></td>
+</tr>
+<tr class="even">
+<td><strong>MEC-001</strong> — Piezas impresas en 3D</td>
+<td>0.1</td>
+<td>Medidas, parámetros de impresión y versiones</td>
+<td>Para revisión</td>
+<td><a href="MEC-001_Piezas_3D_v0.1.md">md</a> · <a href="MEC-001_Piezas_3D_v0.1.html">html</a></td>
+</tr>
+<tr class="odd">
+<td><strong>SIM-001</strong> — Medidor virtual</td>
+<td>0.3</td>
+<td>Simulación en CoppeliaSim con la página web</td>
+<td>Reproduce la versión 2 del programa</td>
+<td><a href="../CoppeliaSim/SIM-001_Medidor_Virtual_v0.3.md">md</a> · <a href="../CoppeliaSim/SIM-001_Medidor_Virtual_v0.3.html">html</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reglas-de-versionado">Reglas de versionado</h2>
+<ul>
+<li>Nombre: <code>CÓDIGO_Titulo_vX.Y</code>, siempre en <code>.md</code>
+y <code>.html</code> con el mismo contenido.</li>
+<li>Cada cambio crea una versión nueva. Las anteriores se conservan sin
+modificar.</li>
+<li>Y sube con cada revisión; X sube cuando el usuario aprueba una
+versión completa.</li>
+</ul>
+</body></html>

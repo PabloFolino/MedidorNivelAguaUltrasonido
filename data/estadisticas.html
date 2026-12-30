@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estadísticas</title>
+  <style>
+    :root { color-scheme: light; --fondo: #f4f6f8; --caja: #fff; --texto: #191919; --suave: #666; --linea: #e2e5e8; --entra: #257de0; --sale: #f47230; }
+    @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --fondo: #101214; --caja: #191919; --texto: #efefef; --suave: #9c9c9c; --linea: #33373b; --entra: #338ced; --sale: #e76624; } }
+    body { font-family: Arial, sans-serif; background: var(--fondo); color: var(--texto); margin: 0 auto; padding: 20px 14px; max-width: 980px; }
+    h1 { font-size: 1.5em; margin: 0 0 12px; } h2 { font-size: 1.05em; margin: 0; }
+    .nota { color: var(--suave); font-size: .85em; margin: 4px 0 8px; }
+    .filtros { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 14px; }
+    select, button { font: inherit; padding: 6px 10px; }
+    .caja { background: var(--caja); border-radius: 8px; padding: 14px; margin-bottom: 14px; position: relative; }
+    [hidden] { display: none !important; }
+    .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .datos .caja { margin: 0; } .datos b { display: block; font-size: 1.6em; margin-top: 4px; }
+    svg { display: block; width: 100%; height: auto; } svg text { fill: var(--suave); font-size: 12px; }
+    .leyenda { display: flex; gap: 16px; font-size: .85em; margin: 4px 0; }
+    .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    #globo { position: fixed; pointer-events: none; background: var(--texto); color: var(--caja); padding: 6px 9px; border-radius: 6px; font-size: .82em; white-space: pre; z-index: 2; }
+    .tabla { overflow-x: auto; } table { border-collapse: collapse; font-size: .88em; margin-top: 8px; }
+    th, td { padding: 4px 12px 4px 0; text-align: right; border-bottom: 1px solid var(--linea); } th:first-child, td:first-child { text-align: left; }
+    a { color: var(--entra); }
+  </style>
+</head>
+<body>
+  <h1 id="titulo">Estadísticas</h1>
+  <div class="filtros">
+    <label id="tanqueCaja" hidden>Tanque <select id="tanque"><option value="propio"></option><option value="otro"></option></select></label>
+    <label>Período <select id="periodo"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="0">Todo</option></select></label>
+    <label id="estimadosCaja" hidden><input type="checkbox" id="estimados"> Incluir registros con hora estimada</label>
+    <button id="bajar" disabled>Descargar CSV</button>
+    <a href="index">Volver</a>
+  </div>
+  <p id="aviso" role="status">Cargando...</p>
+
+  <div id="contenido" hidden>
+    <div class="datos">
+      <div class="caja">Sale por día (promedio)<b id="dSale"></b></div>
+      <div class="caja">Entra por día (promedio)<b id="dEntra"></b></div>
+      <div class="caja">Nivel mínimo<b id="dMin"></b></div>
+      <div class="caja">Nivel máximo<b id="dMax"></b></div>
+    </div>
+    <div class="caja"><h2>Nivel del tanque (%)</h2><p class="nota">Los cortes son momentos sin lectura o con el equipo apagado.</p><svg id="gNivel"></svg></div>
+    <div class="caja"><h2>Litros por día</h2><div class="leyenda"><span><i style="background:var(--entra)"></i>Entra</span><span><i style="background:var(--sale)"></i>Sale</span></div><svg id="gDias"></svg></div>
+    <div class="caja"><h2>Promedio de litros según la hora del día</h2><div class="leyenda"><span><i style="background:var(--entra)"></i>Entra</span><span><i style="background:var(--sale)"></i>Sale</span></div><svg id="gHoras"></svg></div>
+    <div class="caja"><p class="nota" id="metodo"></p>
+      <details><summary>Ver los litros por día en una tabla</summary><div class="tabla"><table><thead><tr><th>Día</th><th>Entra (l)</th><th>Sale (l)</th><th>Mínimo (%)</th><th>Máximo (%)</th></tr></thead><tbody id="filas"></tbody></table></div></details>
+    </div>
+  </div>
+  <div id="globo" hidden></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const num = (v, d = 0) => v.toLocaleString("es-AR", { maximumFractionDigits: d });
+    const dos = n => String(n).padStart(2, "0");
+    const UMBRAL = 1.5;      // % que tiene que cambiar el nivel para contarlo como agua
+    let equipo, info, todos = [], pedido = 0;
+
+    // Cada registro ocupa 8 bytes; el formato está en src/logica.h
+    function leer(buffer) {
+      const v = new DataView(buffer), r = [];
+      for (let i = 0; i + 8 <= v.byteLength; i += 8) {
+        const mm = v.getUint16(i + 4, true), n = v.getUint16(i + 6, true), p = n & 0x3FFF;
+        r.push({ t: v.getUint32(i, true), cm: mm === 0xFFFF ? null : mm / 10, p: p === 0x3FFF ? null : p / 100, conf: !!(n & 0x4000), arr: !!(n & 0x8000) });
+      }
+      return r;
+    }
+
+    // Suma lo que entra y lo que sale. Ignora los cambios menores que UMBRAL,
+    // para que las olas y el error del sensor no se cuenten como consumo.
+    function analizar(regs) {
+      const dias = new Map(), horas = Array.from({ length: 24 }, () => ({ entra: 0, sale: 0 }));
+      let ref = null, antes = null;
+      for (const r of regs) {
+        if (r.p === null) continue;
+        const f = new Date(r.t * 1000), clave = `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
+        if (!dias.has(clave)) dias.set(clave, { clave, entra: 0, sale: 0, min: r.p, max: r.p });
+        const d = dias.get(clave);
+        d.min = Math.min(d.min, r.p); d.max = Math.max(d.max, r.p);
+        if (ref === null || r.t - antes > 86400 || r.t < antes) ref = r.p;
+        const cambio = r.p - ref;
+        if (Math.abs(cambio) >= UMBRAL) {
+          const l = Math.abs(cambio) * info.capacidad_litros / 100, que = cambio > 0 ? "entra" : "sale";
+          // El cambio ocurrió antes de este registro: se anota en la hora que termina en él.
+          d[que] += l; horas[new Date((r.t - 1) * 1000).getHours()][que] += l; ref = r.p;
+        }
+        antes = r.t;
+      }
+      return { dias: [...dias.values()], horas };
+    }
+
+    const W = 920, H = 240, IZQ = 52, DER = 12, ARR = 14, ABA = 26;
+    const el = (n, a, t = "") => `<${n} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}>${t}</${n}>`;
+    function tope(v) { if (!(v > 0)) return 10; const e = 10 ** Math.floor(Math.log10(v)); return [1, 2, 4, 5, 10].map(k => k * e).find(k => k >= v); }
+    function ejeY(max) {
+      let s = "";
+      for (let i = 0; i <= 4; i++) {
+        const y = ARR + (H - ARR - ABA) * (1 - i / 4);
+        s += el("line", { x1: IZQ, x2: W - DER, y1: y, y2: y, stroke: "var(--linea)" }) + el("text", { x: IZQ - 8, y: y + 4, "text-anchor": "end" }, num(max * i / 4, 1));
+      }
+      return s;
+    }
+    function globo(svg, cual) {
+      svg.onpointermove = e => {
+        const c = svg.getBoundingClientRect(), t = cual((e.clientX - c.left) * W / c.width);
+        $("globo").hidden = !t; if (!t) return;
+        $("globo").textContent = t;
+        $("globo").style.left = Math.max(4, Math.min(e.clientX + 14, innerWidth - $("globo").offsetWidth - 8)) + "px";
+        $("globo").style.top = e.clientY - 12 - $("globo").offsetHeight + "px";
+      };
+      svg.onpointerleave = () => { $("globo").hidden = true; const g = svg.querySelector(".guia"); if (g) g.setAttribute("visibility", "hidden"); };
+    }
+
+    function graficoNivel(regs) {
+      const svg = $("gNivel"), a = regs[0].t, b = Math.max(regs[regs.length - 1].t, a + 3600);
+      const X = t => IZQ + (W - IZQ - DER) * (t - a) / (b - a), Y = p => ARR + (H - ARR - ABA) * (1 - p / 100);
+      let d = "", antes = null, puntos = "";
+      regs.forEach((r, i) => {
+        if (r.p === null) { antes = null; return; }
+        const sigue = antes && r.t - antes.t <= info.intervalo_min * 60 * 2.5 && r.t >= antes.t;
+        d += `${sigue ? "L" : "M"}${X(r.t).toFixed(1)} ${Y(r.p).toFixed(1)}`;
+        const s = regs[i + 1];
+        if (!sigue && (!s || s.p === null)) puntos += el("circle", { cx: X(r.t), cy: Y(r.p), r: 4, fill: "var(--entra)" });
+        antes = r;
+      });
+      let ejes = "";
+      for (let i = 0; i <= 5; i++) {
+        const t = a + (b - a) * i / 5, f = new Date(t * 1000);
+        ejes += el("text", { x: X(t), y: H - 6, "text-anchor": i === 0 ? "start" : i === 5 ? "end" : "middle" }, b - a < 3 * 86400 ? `${f.getDate()}/${f.getMonth() + 1} ${dos(f.getHours())}:${dos(f.getMinutes())}` : `${f.getDate()}/${f.getMonth() + 1}`);
+      }
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = ejeY(100) + ejes + el("path", { d, fill: "none", stroke: "var(--entra)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }) + puntos + el("line", { class: "guia", y1: ARR, y2: H - ABA, stroke: "var(--suave)", visibility: "hidden" });
+      globo(svg, x => {
+        let m = regs[0]; for (const r of regs) if (Math.abs(X(r.t) - x) < Math.abs(X(m.t) - x)) m = r;
+        const g = svg.querySelector(".guia"); g.setAttribute("x1", X(m.t)); g.setAttribute("x2", X(m.t)); g.setAttribute("visibility", "visible");
+        return `${new Date(m.t * 1000).toLocaleString("es-AR")}\n` + (m.p === null ? "Sin lectura" : `${num(m.p, 1)} % · ${num(m.p * info.capacidad_litros / 100)} litros`);
+      });
+    }
+
+    function graficoBarras(svg, datos, rotulo, detalle, cada) {
+      const max = tope(Math.max(...datos.flatMap(d => [d.entra, d.sale]))), paso = (W - IZQ - DER) / datos.length;
+      const an = Math.min(24, Math.max(1.5, (paso * .72 - 2) / 2)), base = H - ABA;
+      let s = ejeY(max);
+      datos.forEach((d, i) => {
+        const c = IZQ + paso * (i + .5);
+        [["entra", c - an - 1], ["sale", c + 1]].forEach(([k, x]) => {
+          const h = (base - ARR) * d[k] / max, r = Math.min(4, h, an / 2);
+          if (h > 0) s += el("path", { d: `M${x} ${base}V${base - h + r}Q${x} ${base - h} ${x + r} ${base - h}H${x + an - r}Q${x + an} ${base - h} ${x + an} ${base - h + r}V${base}Z`, fill: `var(--${k})` });
+        });
+        if (i % cada === 0) s += el("text", { x: c, y: H - 6, "text-anchor": "middle" }, rotulo(d, i));
+      });
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = s;
+      globo(svg, x => { const i = Math.floor((x - IZQ) / paso); return datos[i] ? `${detalle(datos[i], i)}\nEntra: ${num(datos[i].entra)} l\nSale: ${num(datos[i].sale)} l` : ""; });
+    }
+
+    function dibujar() {
+      const dias = Number($("periodo").value), fin = todos.length ? todos[todos.length - 1].t : 0;
+      const regs = todos.filter(r => (r.conf || $("estimados").checked) && (!dias || r.t > fin - dias * 86400));
+      const con = regs.filter(r => r.p !== null);
+      $("contenido").hidden = con.length < 2;
+      $("aviso").textContent = con.length < 2 ? "Todavía no hay registros suficientes para este período." : "";
+      if (con.length < 2) return;
+      const { dias: porDia, horas } = analizar(regs);
+      const lapso = Math.max(1, (con[con.length - 1].t - con[0].t) / 86400), suma = k => porDia.reduce((a, d) => a + d[k], 0);
+      $("dSale").textContent = num(suma("sale") / lapso) + " l";
+      $("dEntra").textContent = num(suma("entra") / lapso) + " l";
+      $("dMin").textContent = num(con.reduce((a, r) => Math.min(a, r.p), 100)) + " %";
+      $("dMax").textContent = num(con.reduce((a, r) => Math.max(a, r.p), 0)) + " %";
+      graficoNivel(regs);
+      const dm = d => d.clave.slice(8) + "/" + d.clave.slice(5, 7);
+      graficoBarras($("gDias"), porDia, dm, dm, Math.ceil(porDia.length / 14));
+      graficoBarras($("gHoras"), horas.map(h => ({ entra: h.entra / lapso, sale: h.sale / lapso })), (d, i) => dos(i), (d, i) => `De ${dos(i)}:00 a ${dos(i)}:59`, 2);
+      $("filas").innerHTML = porDia.map(d => `<tr><td>${dm(d)}/${d.clave.slice(0, 4)}</td><td>${num(d.entra)}</td><td>${num(d.sale)}</td><td>${num(d.min, 1)}</td><td>${num(d.max, 1)}</td></tr>`).join("");
+      $("metodo").textContent = `${num(regs.length)} registros, uno cada ${info.intervalo_min} minutos. Se cuentan los cambios de ${num(UMBRAL, 1)} % o más. Si entre dos registros entra y sale agua, solo se ve la diferencia.`;
+    }
+
+    $("bajar").onclick = () => {
+      const filas = todos.map(r => { const f = new Date(r.t * 1000); return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())} ${dos(f.getHours())}:${dos(f.getMinutes())}:${dos(f.getSeconds())};${r.p === null ? "" : num(r.p, 2)};${r.p === null ? "" : num(r.p * info.capacidad_litros / 100, 1).replace(/\./g, "")};${r.cm === null ? "" : num(r.cm, 1)};${r.conf ? "servidor" : "estimada"};${r.arr ? "si" : "no"}`; });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufefffecha;porcentaje;litros;distancia_cm;hora;arranque\r\n" + filas.join("\r\n") + "\r\n"], { type: "text/csv" }));
+      a.download = "historial_" + info.nombre.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $("periodo").onchange = $("estimados").onchange = dibujar;
+
+    async function cargar() {
+      const este = ++pedido, otro = $("tanque").value === "otro";   // si se cambia de tanque, se descarta lo anterior
+      info = otro ? equipo.otro : equipo;
+      $("titulo").textContent = "Estadísticas: " + info.nombre;
+      $("contenido").hidden = true;
+      $("bajar").disabled = true;
+      $("aviso").textContent = "Cargando...";
+      try {
+        let leidos = [];
+        // De a un archivo por vez, para no exigir al equipo.
+        for (let n = info.primero; n && n <= info.ultimo; n++) {
+          const res = await fetch(`historial?archivo=${n}${otro ? "&tanque=otro" : ""}`, { cache: "no-store" });
+          const datos = res.ok ? leer(await res.arrayBuffer()) : [];
+          if (este !== pedido) return;
+          leidos = leidos.concat(datos);
+        }
+        todos = leidos;
+        const confirmados = todos.filter(r => r.conf).length;
+        $("estimadosCaja").hidden = confirmados === todos.length;
+        $("estimados").checked = confirmados === 0;
+        $("bajar").disabled = !todos.length;
+        dibujar();
+      } catch (e) { if (este === pedido) $("aviso").textContent = "No se pudo leer el historial del equipo."; }
+    }
+    $("tanque").onchange = cargar;
+
+    (async () => {
+      try {
+        equipo = await (await fetch("historial.json", { cache: "no-store" })).json();
+      } catch (e) { $("aviso").textContent = "No se pudo leer el historial del equipo."; return; }
+      if (equipo.otro) {
+        $("tanque").options[0].textContent = equipo.nombre;
+        $("tanque").options[1].textContent = equipo.otro.nombre;
+        $("tanqueCaja").hidden = false;
+      }
+      cargar();
+    })();
+  </script>
+</body>
+</html>

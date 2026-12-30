@@ -1,97 +1,123 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!--<title>Tanque de Agua Principal</title> -->
-  <title>Tanque de Agua Segundario</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medidor de nivel</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      background: #010235;
-      padding: 30px;
-    }
-    h1 {
-      color: #05f063;
-    }
-    h3 {
-      color: #f80b0b;
-    }
-    #tanque {
-      position: relative;
-      width: 120px;
-      height: 300px;
-      margin: 30px auto;
-      border: 4px solid #444;
-      border-radius: 10px;
-      background: #ccc;
-      overflow: hidden;
-    }
-    #agua {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 0%;
-      background: linear-gradient(to top, #74c7f1, #66ddee);
-      transition: height 0.5s ease-in-out;
-    }
-    #porcentaje {
-      font-size: 2em;
-      color: #eb0e0e;
-    }
-    button {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      padding: 12px 24px;
-      font-size: 16px;
-      border-radius: 8px;
-      background-color: #4CAF50;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-    button:hover {
-      background-color: #45a049;
-    }
-
+    body { font-family: Arial, sans-serif; text-align: center; background: #010235; color: #dfe6f5; padding: 24px; margin: 0; }
+    h1 { color: #05f063; font-size: 1.7em; margin: 0 0 6px; }
+    h3 { color: #b9c6e8; margin: 0; font-weight: normal; }
+    #tanques { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 70px; }
+    .medidor { min-width: 250px; }
+    [hidden] { display: none; }
+    .tanque { position: relative; width: 120px; height: 300px; margin: 26px auto; border: 4px solid #8893ad; border-radius: 10px; background: #ccc; overflow: hidden; }
+    .agua { position: absolute; bottom: 0; width: 100%; height: 0; background: linear-gradient(to top, #74c7f1, #66ddee); transition: height .5s ease-in-out; }
+    .tanque.falla { opacity: .35; }
+    .porcentaje { font-size: 2.4em; font-weight: bold; }
+    .detalle { min-height: 1.4em; margin-top: 4px; }
+    .porcentaje.falla { color: #ff8a80; }
+    #pie { margin: 22px auto 0; font-size: .85em; color: #b9c6e8; line-height: 1.6; max-width: 640px; }
+    #aviso { color: #ffcc80; }
+    nav { margin-top: 24px; }
+    nav a { display: inline-block; margin: 6px; padding: 12px 22px; border-radius: 8px; background: #2e7d32; color: #fff; text-decoration: none; }
+    nav a:hover { background: #256628; }
   </style>
 </head>
 <body>
-  <!-- <h1>Nivel del Tanque de agua Principal</h1>
-  <h3>Capacidad 2.000 litros</h3> -->
-  <h1>Nivel del Tanque de agua Segundario</h1>
-  <h3>Capacidad 500 litros</h3>
-
-  <div id="tanque">
-    <div id="agua"></div>
+  <div id="tanques">
+    <section class="medidor">
+      <h1 id="nombre">Medidor de nivel</h1>
+      <h3 id="capacidad"></h3>
+      <div id="tanque" class="tanque"><div id="agua" class="agua"></div></div>
+      <div id="porcentaje" class="porcentaje">--%</div>
+      <div id="detalle" class="detalle"></div>
+    </section>
+    <section class="medidor" id="otro" hidden>
+      <h1 id="otro_nombre"></h1>
+      <h3 id="otro_capacidad"></h3>
+      <div id="otro_tanque" class="tanque"><div id="otro_agua" class="agua"></div></div>
+      <div id="otro_porcentaje" class="porcentaje"></div>
+      <div id="otro_detalle" class="detalle"></div>
+    </section>
   </div>
 
-  <div id="porcentaje">--%</div>
-  <!-- Botón que lleva a config.html -->
-  <a href="config">
-    <button>Ir a Configuración</button>
-  </a>
+  <nav>
+    <a href="estadisticas">Estadísticas</a>
+    <a href="config">Configuración</a>
+  </nav>
+  <div id="pie"><div id="wifi"></div><div id="enlace"></div><div id="hora"></div><div id="aviso"></div></div>
 
   <script>
-    async function obtenerNivel() {
-      try {
-        const res = await fetch("/nivel");
-        const data = await res.json(); // Espera: { distancia_cm: 35.7, porcentaje: 64 }
-        const agua = document.getElementById("agua");
-        const p = document.getElementById("porcentaje");
+    const $ = id => document.getElementById(id);
+    const numero = (v, d = 0) => v.toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-        agua.style.height = data.porcentaje + "%";
-        p.textContent = `${data.porcentaje.toFixed(0)}% (${data.distancia_cm.toFixed(1)} cm desde el sensor)`;
-      } catch (e) {
-        console.error("Error obteniendo datos:", e);
-        document.getElementById("porcentaje").textContent = "Error";
+    // p: prefijo de los elementos, "" para este equipo y "otro_" para el enlazado.
+    function mostrarFalla(p, texto, detalle) {
+      $(p + "porcentaje").textContent = texto;
+      $(p + "porcentaje").className = "porcentaje falla";
+      $(p + "tanque").className = "tanque falla";
+      $(p + "detalle").textContent = detalle;
+    }
+
+    function mostrar(p, d) {
+      $(p + "nombre").textContent = d.nombre;
+      $(p + "capacidad").textContent = `Capacidad ${numero(d.capacidad_litros)} litros`;
+      if (d.estado === "ok") {
+        $(p + "agua").style.height = d.porcentaje + "%";
+        $(p + "porcentaje").textContent = d.porcentaje + "%";
+        $(p + "porcentaje").className = "porcentaje";
+        $(p + "tanque").className = "tanque";
+        $(p + "detalle").textContent = `${numero(d.litros)} litros · ${numero(d.distancia_cm, 1)} cm desde el sensor`;
+      } else if (d.estado === "iniciando") {
+        mostrarFalla(p, "--%", "Midiendo...");
+      } else {
+        mostrarFalla(p, "Sin lectura", "El sensor no responde: revisar el cableado");
       }
     }
 
+    const tiempo = s => s < 120 ? `${s} s` : s < 7200 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`;
+
+    async function obtenerNivel() {
+      let d;
+      try {
+        d = await (await fetch("nivel", { cache: "no-store" })).json();
+      } catch (e) {
+        mostrarFalla("", "Sin conexión", "El equipo no contesta");
+        if (!$("otro").hidden) mostrarFalla("otro_", "Sin conexión", "");
+        return;
+      }
+      document.title = d.nombre;
+      mostrar("", d);
+      const o = d.otro;
+      $("otro").hidden = !o;
+      if (o) {
+        mostrar("otro_", o);
+        if (!o.vigente) mostrarFalla("otro_", "Sin conexión",
+          (o.hace_s === null ? "Sin datos desde que se encendió este equipo" : `Sin datos hace ${tiempo(o.hace_s)}`) + (o.estado === "ok" ? `. El último fue ${o.porcentaje}%` : ""));
+      }
+    }
+
+    const ORIGEN = { servidor: "de Internet", interno_ajustado: "del reloj interno, ya ajustado", interno_estimado: "estimada, falta conectar con un servidor" };
+    async function obtenerEstado() {
+      try {
+        const d = await (await fetch("estado", { cache: "no-store" })).json(), w = d.wifi;
+        $("wifi").textContent =
+          w.estado === "conectada" ? `WiFi: conectado a ${w.red} (${w.ip}, ${w.senal_dbm} dBm)` :
+          w.estado === "buscando" ? "WiFi: buscando las redes de la casa" :
+          w.estado === "intentando" ? `WiFi: conectando con ${w.red} (intento ${w.fallos + 1})` :
+          w.estado === "esperando" ? `WiFi: ${w.motivo} (${w.fallos} intentos). Reintento en ${w.proximo_intento_s} s` :
+          "WiFi: sin configurar, solo red propia";
+        $("enlace").textContent = !d.enlace ? "" : d.enlace === "ok" ? "Enlace con el otro medidor: funciona" : "Enlace con el otro medidor: sin respuesta";
+        $("hora").textContent = `Hora ${d.hora.origen === "servidor" && d.hora.servidor === "otro medidor" ? "del otro medidor" : ORIGEN[d.hora.origen]}: ${new Date(d.hora.utc * 1000).toLocaleString("es-AR")}`;
+        $("aviso").textContent = d.aviso_config;
+      } catch (e) { /* obtenerNivel ya muestra la falla */ }
+    }
+
     setInterval(obtenerNivel, 2000);
+    setInterval(obtenerEstado, 10000);
     obtenerNivel();
+    obtenerEstado();
   </script>
 </body>
 </html>

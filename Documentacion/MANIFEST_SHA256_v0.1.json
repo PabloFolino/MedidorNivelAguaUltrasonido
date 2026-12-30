@@ -1,0 +1,24 @@
+{
+  "version": "v0.1",
+  "fecha": "2026-12-26",
+  "archivos": {
+    "DE-001_Diagrama_Electrico_v0.1.html": "a26b922369bafba3fb15159d03a6570ffcac1e8b755928c1864ce1dbe5055899",
+    "DE-001_Diagrama_Electrico_v0.1.md": "f6503f5cd622b96cec20ffef31a22c7d64ce4c952af9e613dff570d849a84593",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.1.html": "68136d873e96dd3138085c3c54978a21d9085ace98dc5c8338272a5aa10af5ea",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.1.md": "10c4868c7c87ec3fa0dd1947e0bc2ca058eea50e592575e8f6316a6823e204d6",
+    "EST-001_Estado_del_Proyecto_v0.1.html": "88d8bfddae3b143731d1ed8ab93bffa38380316ef6908485528808f85e11ecce",
+    "EST-001_Estado_del_Proyecto_v0.1.md": "7795bdd6654c6f6a131c3d4aaf8b577b5461ac91f9d6c47227e3a1127a21b00e",
+    "INDEX_v0.1.html": "0931b4dce9e461483b4f05c696ba4e98b367fad66ba15cf5520af63d580f453f",
+    "INDEX_v0.1.md": "5821e3fca538c969c74d3fe9fd8d4e51cf32880e302931f7875cb46c1e8d67b6",
+    "Images/DE-001_Diagrama_Electrico_v0.1.svg": "3ff14e71d3cf95ee6341fe66eb363b6054ba41682ea0eee38d1d3e87ef85a6c7",
+    "Images/DT-FW-001_Flujo_Loop_v0.1.svg": "6a3f68022128cee44aadcb9662b4ebca68736a7eada8a5a42aa12e08ab1a64b4",
+    "Images/DT-FW-001_Flujo_Nivel_v0.1.svg": "9dda6df5f3079d05bd4f2976eb512eeadb46359de399416cba7d98e3d48eb367",
+    "Images/DT-FW-001_Flujo_Setup_v0.1.svg": "e22cac1f46b6767c485f295dadb0ccc6df16fe69eb985c4a558f51b7f8e37bed",
+    "Images/DT-FW-001_Geometria_Tanque_v0.1.svg": "9ccc349af24d99c92da96b4aa110a95f2e6de31732447cccc5a4df262b05ccbe",
+    "Images/DT-FW-001_Tiempos_HC-SR04_v0.1.svg": "7772ce03912d05be5b5debe4e9b7bc291f6cf089d2ada73a8c723c8f09b778aa",
+    "Images/MEC-001_Base_ver7_v0.1.png": "40ee62c305b1ffd879823b151b3226eefc42beb978dff24784588e96ad18cfd9",
+    "Images/MEC-001_Tapa_ver7_v0.1.png": "6a257d182ce6a12da8104bc2d074da10368ff7583a54d9efdf34d7225ec9ffb9",
+    "MEC-001_Piezas_3D_v0.1.html": "13e9088c691496d8a1f89a3ddc1348805f04c959bbf7336db654701b08e0de89",
+    "MEC-001_Piezas_3D_v0.1.md": "6c37a190c7f46a9bb50ff570a9374df06756bd37c5dceb07a1f25f7ff3497d5d"
+  }
+}

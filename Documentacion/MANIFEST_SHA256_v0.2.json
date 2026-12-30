@@ -1,0 +1,25 @@
+{
+  "version": "v0.2",
+  "fecha": "2026-12-27",
+  "archivos": {
+    "DE-001_Diagrama_Electrico_v0.2.html": "424f0ab07ce69c7308abe60db51be4dbd56528e16daea60926953c6321b83aaa",
+    "DE-001_Diagrama_Electrico_v0.2.md": "112d3677f1cdbbc65a981cfd00df4878a90d50b277ceae28235e1f46a6f6d9a6",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.2.html": "a6a15e779ad3027c9ce959de6c08dc82b147abd7fe285625ac0ca6861eab7f2d",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.2.md": "7809345835c87f0f07df2617c7c8db476eda1cc49970d91c62a2629b453d371b",
+    "EST-001_Estado_del_Proyecto_v0.2.html": "74dc3dd1f9ccdd2d0de493a9b95a226e029446b7a0d2b1e275420010a7f6eb31",
+    "EST-001_Estado_del_Proyecto_v0.2.md": "a8eca461772ced91615629f6b7615c4eb9779a7771ebc3eefebf64dd42ed7b96",
+    "INDEX_v0.2.html": "0af553d1087f40c2360789c4da24162b5421b0c85ba7d38bf5e7a11a059dc057",
+    "INDEX_v0.2.md": "0733fb989bbac3bcbf7c3a5cb344bad2dadc1cea82ce7d9dfe684bdcda2ccafe",
+    "Images/DE-001_Diagrama_Electrico_v0.2.svg": "ca298278b43c60c4b7206fa4e65d42353245b71467fab5bc03c927a07f453ea3",
+    "Images/DT-FW-001_Estados_WiFi_v0.2.svg": "c8a59612201e49f94294e380b9c3269e8e0e0f7cdeb7c8e2e31498d861304d57",
+    "Images/DT-FW-001_Flujo_Medicion_v0.2.svg": "1e2d2f967b01eb5b05044176acaabb6a638f82d3699f69be32e5eb4889cd29aa",
+    "Images/DT-FW-001_Flujo_Reloj_v0.2.svg": "7cb10c093b70a8fd14d8d3b43d2193242853678ee155d723b6b83e05d0080cd8",
+    "Images/DT-FW-001_Flujo_Setup_v0.2.svg": "5c4380116b32e0d5b79c6fb63f5312e14a2528d39340a5dcc1abc1bd52785f7d",
+    "Images/DT-FW-001_Geometria_Tanque_v0.2.svg": "fb48e9891b8a4ab039b33cfd6b0cc06e08c24eb4672d217edfb105257fcc0abe",
+    "Images/DT-FW-001_Tiempos_HC-SR04_v0.2.svg": "d8642c643b2a451944b4aaab124a3a8895a04c3bd8da679dd44fe31348538478",
+    "Images/MEC-001_Base_ver7_v0.1.png": "40ee62c305b1ffd879823b151b3226eefc42beb978dff24784588e96ad18cfd9",
+    "Images/MEC-001_Tapa_ver7_v0.1.png": "6a257d182ce6a12da8104bc2d074da10368ff7583a54d9efdf34d7225ec9ffb9",
+    "MEC-001_Piezas_3D_v0.1.html": "13e9088c691496d8a1f89a3ddc1348805f04c959bbf7336db654701b08e0de89",
+    "MEC-001_Piezas_3D_v0.1.md": "6c37a190c7f46a9bb50ff570a9374df06756bd37c5dceb07a1f25f7ff3497d5d"
+  }
+}

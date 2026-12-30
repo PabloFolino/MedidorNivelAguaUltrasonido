@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — DT-FW-001 — Firmware y algoritmos —
+v0.6</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--dt-fw-001--firmware-y-algoritmos--v06">Medidor
+de nivel de agua — DT-FW-001 — Firmware y algoritmos — v0.6</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>DT-FW-001</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.6 (reemplaza a v0.5, que se conserva)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>28/12/2026</td>
+</tr>
+<tr class="even">
+<td>Cambios</td>
+<td>Se agrega la descripción completa del programa, archivo por archivo
+y función por función (§12 y §13). El programa no cambió</td>
+</tr>
+<tr class="odd">
+<td>Estado</td>
+<td>Para revisión del usuario</td>
+</tr>
+<tr class="even">
+<td>Código documentado</td>
+<td>Versión 2.3: <code>src/</code>, <code>data/</code>,
+<code>configuraciones/</code>, <code>platformio.ini</code></td>
+</tr>
+<tr class="odd">
+<td>Cómo se verificó</td>
+<td>Compilado para el ESP-01; probado en la PC con sensor, WiFi, hora y
+memoria simulados (§14). <strong>No se probó en un equipo
+real</strong></td>
+</tr>
+<tr class="even">
+<td>Relacionados</td>
+<td><a href="EST-001_Estado_del_Proyecto_v0.7.html">EST-001</a>, <a href="DE-001_Diagrama_Electrico_v0.4.html">DE-001</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-qué-hace">1. Qué hace</h2>
+<p>Un ESP-01 mide con un HC-SR04 la distancia al agua, la convierte en
+porcentaje y litros, y la publica en una página web. Además registra el
+nivel cada hora (o el tiempo que se configure) y muestra estadísticas de
+llenado y vaciado.</p>
+<p><strong>El mismo programa sirve para los dos tanques.</strong> Lo
+único que cambia es el archivo de configuración.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Cómo entrar</th>
+<th>Secundario</th>
+<th>Principal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Por la red propia del equipo</td>
+<td><code>http://192.168.6.1</code></td>
+<td><code>http://192.168.5.1</code></td>
+</tr>
+<tr class="even">
+<td>Por la WiFi de la casa</td>
+<td><code>http://tanque-secundario.local</code></td>
+<td>Su nivel y sus estadísticas aparecen en la página del secundario
+(§10)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-organización-del-código">2. Organización del código</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTAwIDU2MCIgd2lkdGg9IjExMDAiIGhlaWdodD0iNTYwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCI+PHRpdGxlPk3Ds2R1bG9zIGRlbCBwcm9ncmFtYTwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMTAwIiBoZWlnaHQ9IjU2MCIgZmlsbD0iI2ZmZiIvPgo8dGV4dCB4PSI1NTAiIHk9IjI4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0nNjAwJz5Dw7NtbyBzZSBjb25lY3RhbiBsYXMgcGFydGVzIGRlbCBwcm9ncmFtYTwvdGV4dD4KPHJlY3QgeD0iMzAiIHk9IjcwIiB3aWR0aD0iMTkwIiBoZWlnaHQ9IjYyIiByeD0iNCIgZmlsbD0iI2YyZjlmMiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMTI1LjAiIHk9Ijk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5IQy1TUjA0PC90ZXh0Pgo8dGV4dCB4PSIxMjUuMCIgeT0iMTE2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+ZGlzcGFybyB5IGVjbzwvdGV4dD4KPHJlY3QgeD0iMzAwIiB5PSI3MCIgd2lkdGg9IjIxMCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjQwNS4wIiB5PSI5NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+c2Vuc29yPC90ZXh0Pgo8dGV4dCB4PSI0MDUuMCIgeT0iMTE2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+bWVkaWFuYSBkZSA1IGxlY3R1cmFzPC90ZXh0Pgo8cmVjdCB4PSI2MjAiIHk9IjcwIiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjYyIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNzI1LjAiIHk9Ijk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz53ZWI8L3RleHQ+Cjx0ZXh0IHg9IjcyNS4wIiB5PSIxMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5ww6FnaW5hcyB5IEpTT048L3RleHQ+CjxyZWN0IHg9Ijg5MCIgeT0iNzAiIHdpZHRoPSIxODAiIGhlaWdodD0iNjIiIHJ4PSI0IiBmaWxsPSIjZjJmOWYyIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI5ODAuMCIgeT0iOTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPk5hdmVnYWRvcjwvdGV4dD4KPHRleHQgeD0iOTgwLjAiIHk9IjExNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPmRpYnVqYSB5IGNhbGN1bGE8L3RleHQ+CjxyZWN0IHg9IjMwMCIgeT0iMjE1IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjYyIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNDA1LjAiIHk9IjI0MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+aGlzdG9yaWFsPC90ZXh0Pgo8dGV4dCB4PSI0MDUuMCIgeT0iMjYxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+dW4gcmVnaXN0cm8gcG9yIGludGVydmFsbzwvdGV4dD4KPHJlY3QgeD0iNjIwIiB5PSIyMTUiIHdpZHRoPSIyMTAiIGhlaWdodD0iNjIiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI3MjUuMCIgeT0iMjQxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5lbmxhY2U8L3RleHQ+Cjx0ZXh0IHg9IjcyNS4wIiB5PSIyNjEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5kYXRvcyBlbnRyZSBtZWRpZG9yZXM8L3RleHQ+CjxyZWN0IHg9Ijg5MCIgeT0iMjE1IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjYyIiByeD0iNCIgZmlsbD0iI2YyZjlmMiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iOTgwLjAiIHk9IjI0MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+T3RybyBtZWRpZG9yPC90ZXh0Pgo8dGV4dCB4PSI5ODAuMCIgeT0iMjYxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+VURQLCBwdWVydG8gNDIxMDwvdGV4dD4KPHJlY3QgeD0iMzAiIHk9IjM2MCIgd2lkdGg9IjE5MCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNmMmY5ZjIiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjEyNS4wIiB5PSIzODYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPlNlcnZpZG9yZXMgZGUgaG9yYTwvdGV4dD4KPHRleHQgeD0iMTI1LjAiIHk9IjQwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPkludGVybmV0PC90ZXh0Pgo8cmVjdCB4PSIzMDAiIHk9IjM2MCIgd2lkdGg9IjIxMCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjQwNS4wIiB5PSIzODYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPnJlbG9qPC90ZXh0Pgo8dGV4dCB4PSI0MDUuMCIgeT0iNDA2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+aG9yYSB5IGNvcnJlY2Npw7NuPC90ZXh0Pgo8cmVjdCB4PSI2MjAiIHk9IjM2MCIgd2lkdGg9IjIxMCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjcyNS4wIiB5PSIzODYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPnJlZDwvdGV4dD4KPHRleHQgeD0iNzI1LjAiIHk9IjQwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPnJlZCBwcm9waWEgeSBXaUZpPC90ZXh0Pgo8cmVjdCB4PSI4OTAiIHk9IjM2MCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNmMmY5ZjIiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9Ijk4MC4wIiB5PSIzODYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPldpRmkgZGUgbGEgY2FzYTwvdGV4dD4KPHRleHQgeD0iOTgwLjAiIHk9IjQwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPnVuYSBvIGRvcyByZWRlczwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjIwLDEwMSAzMDAsMTAxIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjUxMCwxMDEgNjIwLDEwMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI1NjUiIHk9IjkyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+bWVkaWNpw7NuPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI4MzAsMTAxIDg5MCwxMDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjxwb2x5bGluZSBwb2ludHM9IjQwNSwxMzIgNDA1LDIxNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSI1MTAsMTIwIDU4MCwxMjAgNTgwLDIzNSA2MjAsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjYyMCwyNTggNTEwLDI1OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI1NjUiIHk9IjI3NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPmRlbCBvdHJvPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI3MjUsMjE1IDcyNSwxMzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNTEwLDIyNSA1NTAsMjI1IDU1MCwxNzAgNjcwLDE3MCA2NzAsMTMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjYxMCIgeT0iMTYzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+YXJjaGl2b3M8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjgzMCwyNDYgODkwLDI0NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiIG1hcmtlci1zdGFydD0idXJsKCNhKSIgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjIwLDM5MSAzMDAsMzkxIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjQwNSwzNjAgNDA1LDI3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI0MTMiIHk9IjMyNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+aG9yYTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjIwLDM5MSA1MTAsMzkxIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjU2NSIgeT0iMzgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+aGF5IHJlZDwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iODMwLDM5MSA4OTAsMzkxIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2EpIiAvPgo8cG9seWxpbmUgcG9pbnRzPSI0ODAsMzYwIDQ4MCwzMzAgNjYwLDMzMCA2NjAsMjc3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2EpIiAvPgo8dGV4dCB4PSI1NzAiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPmhvcmE8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9Ijc3MCwzNjAgNzcwLDI3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI3NzgiIHk9IjMyNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+Y29uZXhpw7NuPC90ZXh0Pgo8cmVjdCB4PSIzMCIgeT0iNDcwIiB3aWR0aD0iMTA0MCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9IiNmZmY2ZTAiIHN0cm9rZT0iI2IyNmEwMCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjU1MCIgeT0iNDk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5jb25maWd1cmFjaW9uLCBhcmNoaXZvcyB5IGxvZ2ljYS5oOiBsb3MgdXNhbiBsb3MgZGVtw6FzIG3Ds2R1bG9zPC90ZXh0Pgo8dGV4dCB4PSI1NTAiIHk9IjUxNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPnBhcsOhbWV0cm9zIGRlbCBlcXVpcG8gwrcgZXNjcml0dXJhIHNlZ3VyYSBlbiBsYSBtZW1vcmlhIMK3IGPDoWxjdWxvcyBxdWUgdGFtYmnDqW4gc2UgcHJ1ZWJhbiBlbiBsYSBQQzwvdGV4dD48L3N2Zz4K" alt="Módulos del programa" /></p>
+<p>Las flechas muestran hacia dónde van los datos. El detalle de cada
+archivo, con todas sus funciones, está en el §12.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Archivo de <code>src/</code></th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>main.cpp</code></td>
+<td>Arranque y ciclo principal</td>
+</tr>
+<tr class="even">
+<td><code>logica.h</code></td>
+<td>Cálculos puros: mediana, porcentaje, esperas, validaciones. Se
+prueban en la PC</td>
+</tr>
+<tr class="odd">
+<td><code>configuracion</code></td>
+<td>Parámetros: valores por omisión, lectura, validación y guardado</td>
+</tr>
+<tr class="even">
+<td><code>sensor</code></td>
+<td>Rondas de medición</td>
+</tr>
+<tr class="odd">
+<td><code>red</code></td>
+<td>Red propia, elección entre dos WiFi y reintentos</td>
+</tr>
+<tr class="even">
+<td><code>enlace</code></td>
+<td>Nivel y hora entre los dos medidores</td>
+</tr>
+<tr class="odd">
+<td><code>reloj</code></td>
+<td>Hora por servidores o por el otro medidor, con respaldo interno</td>
+</tr>
+<tr class="even">
+<td><code>historial</code></td>
+<td>Registro periódico de este equipo y del enlazado</td>
+</tr>
+<tr class="odd">
+<td><code>web</code></td>
+<td>Páginas y respuestas</td>
+</tr>
+<tr class="even">
+<td><code>archivos</code></td>
+<td>Escritura segura en la memoria flash</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Versiones fijadas</strong> en <code>platformio.ini</code>:
+plataforma espressif8266 4.2.1, ESP Async WebServer 3.0.6,
+ESPAsyncTCP-esphome 2.0.0 y ArduinoJson 7.4.2.</p>
+<h2 id="3-arranque-y-ciclo-principal">3. Arranque y ciclo principal</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNjQwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjY0MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5BcnJhbnF1ZTogc2V0dXAoKTwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI3NjAiIGhlaWdodD0iNjQwIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjM4MC4wIiB5PSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+QXJyYW5xdWU6IHNldHVwKCk8L3RleHQ+CjxyZWN0IHg9IjE3MC4wIiB5PSI1Mi4wIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkVuY2VuZGlkbyBvIHJlaW5pY2lvPC90ZXh0Pgo8cmVjdCB4PSIxMTAuMCIgeT0iMTEyLjAiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDYiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIyODAiIHk9IjEzMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+U2VyaWFsIGEgMTE1MjAwOyBUUklHIGVuIEdQSU8wPC90ZXh0Pgo8dGV4dCB4PSIyODAiIHk9IjE0OC41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+eSBFQ0hPIGVuIEdQSU8zPC90ZXh0Pgo8cGF0aCBkPSJNMjgwIDE4Ny4wTDM5MC4wIDIyNUwyODAgMjYzLjBMMTcwLjAgMjI1eiIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCB4PSIyODAiIHk9IjIzMC4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+wr9Nb250YSBMaXR0bGVGUz88L3RleHQ+CjxyZWN0IHg9IjUwNS4wIiB5PSIxOTYuMCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSI1OCIgcng9IjQiIGZpbGw9IiNmZGVjZWEiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjYyMCIgeT0iMjIxLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID52YWxvcmVzIHBvciBvbWlzacOzbiB5IGF2aXNvOzwvdGV4dD4KPHRleHQgeD0iNjIwIiB5PSIyMzguNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPm5vIGZvcm1hdGVhIG5pIGJvcnJhIG5hZGE8L3RleHQ+CjxyZWN0IHg9IjEwMC4wIiB5PSIzMDIuMCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iMzIxLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5sZWUgL2NvbmZpZ3VyYWNpb24uanNvbiB5IGxhIHZhbGlkYTwvdGV4dD4KPHRleHQgeD0iMjgwIiB5PSIzMzguNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmJ1c2NhIGVsIMO6bHRpbW8gcmVnaXN0cm8gZGVsIGhpc3RvcmlhbDwvdGV4dD4KPHJlY3QgeD0iMTAwLjAiIHk9IjM5MC4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQwIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMjgwIiB5PSI0MTUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnJlbG9qOiBwYXJ0ZSBkZSBsYSDDumx0aW1hIGhvcmEgY29ub2NpZGE8L3RleHQ+CjxyZWN0IHg9IjEwMC4wIiB5PSI0NjcuMCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNDg2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5jcmVhIFNJRU1QUkUgbGEgcmVkIHByb3BpYSB5IG1ETlM8L3RleHQ+Cjx0ZXh0IHg9IjI4MCIgeT0iNTAzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5lbXBpZXphIGVsIHByaW1lciBpbnRlbnRvIGRlIFdpRmk8L3RleHQ+CjxyZWN0IHg9IjEwMC4wIiB5PSI1NDUuMCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSI0MCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNTcwLjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5yZWdpc3RyYSBsYXMgcnV0YXMgeSBhcnJhbmNhIGxhIHdlYjwvdGV4dD4KPHJlY3QgeD0iMjIwLjAiIHk9IjYwNS4wIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjMwIiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNjI1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5sb29wKCk8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCw4OCAyODAsMTEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCwxNTggMjgwLDE4NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzOTAsMjI1IDUwMywyMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNDQ1IiB5PSIyMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPk5vPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIyODAsMjYzIDI4MCwzMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iMjk4IiB5PSIyODYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPlPDrTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDM0OCAyODAsMzg4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjYyMCwyNTQgNjIwLDQxMCA0NjIsNDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCw0MzAgMjgwLDQ2NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyODAsNTEzIDI4MCw1NDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDU4NSAyODAsNjAzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+PC9zdmc+Cg==" alt="Arranque" /></p>
+<p><strong><code>setup()</code> corre una sola vez, al
+encender</strong>, en este orden:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Orden</th>
+<th>Qué hace</th>
+<th>Por qué en ese lugar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Abre el puerto serie a 115200 baudios</td>
+<td>Para poder ver los mensajes de diagnóstico</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Prepara los pines del sensor</td>
+<td>Después del puerto serie, porque ECHO usa el pin RX</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Monta la memoria de archivos, sin formatearla</td>
+<td>Ante una falla avisa, y no borra el historial</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Lee la configuración, el historial y los datos del otro medidor</td>
+<td>Los necesitan los pasos que siguen</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Pone el reloj en la hora del último registro</td>
+<td>Da una hora aproximada hasta que responda un servidor</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Crea la red propia y empieza a buscar la WiFi</td>
+<td>Se hace siempre, aunque falle la memoria</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Publica las páginas web</td>
+<td>Al final, con todo lo demás listo</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>loop()</code> se repite sin parar.</strong> En cada
+vuelta llama a los módulos de red, reloj, sensor, enlace, historial y
+web, en ese orden, y hace una pausa de 1 ms. Cada uno mira
+<code>millis()</code> y decide si le toca hacer algo. Ninguno se queda
+esperando: lo más largo es una lectura del sensor, de unos 30 ms como
+máximo.</p>
+<h2 id="4-algoritmo-1-medición-con-mediana">4. Algoritmo 1: medición con
+mediana</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNjAwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5NZWRpY2nDs246IHVuYSByb25kYSBjYWRhIDIgczwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI3NjAiIGhlaWdodD0iNjAwIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjM4MC4wIiB5PSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+TWVkaWNpw7NuOiB1bmEgcm9uZGEgY2FkYSAyIHM8L3RleHQ+CjxyZWN0IHg9IjE1MC4wIiB5PSI1Mi4wIiB3aWR0aD0iMjYwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPlBhc2Fyb24gMiBzIGRlc2RlIGxhIHJvbmRhIGFudGVyaW9yPC90ZXh0Pgo8cmVjdCB4PSIxMTAuMCIgeT0iMTIyLjAiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDYiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIyODAiIHk9IjE0MS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bGVjdHVyYTogVFJJRyAxMCDCtXMsIHB1bHNlSW4oRUNITyk8L3RleHQ+Cjx0ZXh0IHg9IjI4MCIgeT0iMTU4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5mdWVyYSBkZSAyIGEgNDAwIGNtLCBzZSBkZXNjYXJ0YTwvdGV4dD4KPHBhdGggZD0iTTI4MCAxOTcuMEwzOTAuMCAyMzVMMjgwIDI3My4wTDE3MC4wIDIzNXoiIGZpbGw9IiNmZmY2ZTAiIHN0cm9rZT0iI2IyNmEwMCIgc3Ryb2tlLXdpZHRoPSIxLjgiLz4KPHRleHQgeD0iMjgwIiB5PSIyNDAuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPsK/VmFuIDUgbGVjdHVyYXM/PC90ZXh0Pgo8cmVjdCB4PSI1MjAuMCIgeT0iMTcwLjAiIHdpZHRoPSIxODAiIGhlaWdodD0iNDAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI2MTAiIHk9IjE5NS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+ZXNwZXJhIDYwIG1zPC90ZXh0Pgo8cGF0aCBkPSJNMjgwIDMwMC4wTDQwMC4wIDM0MEwyODAgMzgwLjBMMTYwLjAgMzQweiIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCB4PSIyODAiIHk9IjMzNi41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+wr9IYXkgMyB2w6FsaWRhczwvdGV4dD4KPHRleHQgeD0iMjgwIiB5PSIzNTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPm8gbcOhcz88L3RleHQ+CjxyZWN0IHg9IjUxMC4wIiB5PSIzMTcuMCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNmZGVjZWEiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjYyMCIgeT0iMzM2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5lc3RhZG86IHNpbl9sZWN0dXJhPC90ZXh0Pgo8dGV4dCB4PSI2MjAiIHk9IjM1My41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+KHNpbiBkaXN0YW5jaWEgbmkgbml2ZWwpPC90ZXh0Pgo8cmVjdCB4PSIxMTAuMCIgeT0iNDIwLjAiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIyODAiIHk9IjQ0NS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+ZGlzdGFuY2lhID0gbWVkaWFuYSBkZSBsYXMgdsOhbGlkYXM8L3RleHQ+CjxyZWN0IHg9IjEwMC4wIiB5PSI0OTcuMCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNTE2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5wb3JjZW50YWplIHNlZ8O6biBhbHR1cmEgeSBvZmZzZXQ8L3RleHQ+Cjx0ZXh0IHg9IjI4MCIgeT0iNTMzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5xdWVkYSBndWFyZGFkbyBwYXJhIC9uaXZlbCB5IGVsIGhpc3RvcmlhbDwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDg4IDI4MCwxMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDE2OCAyODAsMTk1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjM5MCwyMzUgNjEwLDIzNSA2MTAsMjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjQ0MCIgeT0iMjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5ObzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjEwLDE3MCA2MTAsMTQ1IDQ1MiwxNDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDI3MyAyODAsMjk4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMwMCIgeT0iMjkwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5Tw608L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjQwMCwzNDAgNTA4LDM0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI0NTAiIHk9IjMzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+Tm88L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCwzODAgMjgwLDQxOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSIzMDAiIHk9IjQwMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+U8OtPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIyODAsNDYwIDI4MCw0OTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz48L3N2Zz4K" alt="Una ronda" /></p>
+<h3 id="41-una-lectura">4.1 Una lectura</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMzMwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5EaWFncmFtYSBkZSB0aWVtcG9zIGRlbCBIQy1TUjA0PC90aXRsZT48ZGVmcz48bWFya2VyIGlkPSJhIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiMxNzRhNzgiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSIzMzAiIGZpbGw9IiNmZmYiLz4KPHRleHQgeD0iNDgwIiB5PSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+VW5hIG1lZGljacOzbjogbGVlckRpc3RhbmNpYUNtKCkgKHNpbiBlc2NhbGEpPC90ZXh0Pgo8dGV4dCB4PSIxMDAiIHk9Ijk1IiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5UUklHPC90ZXh0Pgo8dGV4dCB4PSIxMDAiIHk9IjExMSIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPkdQSU8wPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIxMTUsMTA1IDE4MCwxMDUgMTgwLDcwIDI2MCw3MCAyNjAsMTA1IDkyMCwxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1NjVjMCIgc3Ryb2tlLXdpZHRoPSIyLjUiICAgLz4KPHRleHQgeD0iMjIwIiB5PSI2MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPjEwIMK1czwvdGV4dD4KPHRleHQgeD0iMTAwIiB5PSIxNzAiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPlVsdHJhc29uaWRvPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIyODUsMTU1IDI4NSwxNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI5MiwxNTUgMjkyLDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjk5LDE1NSAyOTksMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMDYsMTU1IDMwNiwxNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMxMywxNTUgMzEzLDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzIwLDE1NSAzMjAsMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMjcsMTU1IDMyNywxNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMzNCwxNTUgMzM0LDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHRleHQgeD0iMzEzIiB5PSIxNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5yw6FmYWdhIGRlIDggcHVsc29zIGEgNDAga0h6PC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI3MDAsMTYwIDcwMCwxNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdhYSIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjcwNywxNjAgNzA3LDE3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2FhIiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNzE0LDE2MCA3MTQsMTcyIiBmaWxsPSJub25lIiBzdHJva2U9IiM3YWEiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI3MjEsMTYwIDcyMSwxNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdhYSIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjx0ZXh0IHg9IjcxMyIgeT0iMTUwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+ZWNvPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzNDUsMTY1IDY5MCwxNjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5OSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYSkiICBzdHJva2UtZGFzaGFycmF5PSI1IDQiLz4KPHRleHQgeD0iMTAwIiB5PSIyNDAiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPkVDSE88L3RleHQ+Cjx0ZXh0IHg9IjEwMCIgeT0iMjU2IiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+R1BJTzM8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjExNSwyNTAgMzQ1LDI1MCAzNDUsMjE1IDcxNSwyMTUgNzE1LDI1MCA5MjAsMjUwIiBmaWxsPSJub25lIiBzdHJva2U9IiMyZTdkMzIiIHN0cm9rZS13aWR0aD0iMi41IiAgIC8+Cjx0ZXh0IHg9IjUzMCIgeT0iMjA2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmU3ZDMyIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5kdXJhdGlvbiAowrVzKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzQ3LDI3NSA3MTMsMjc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMyZTdkMzIiIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjUzMCIgeT0iMjk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5kaXN0YW5jaWEgKGNtKSA9IGR1cmF0aW9uIC8gNTg8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI2MCwzMTIgOTIwLDMxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYzYyODI4IiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2EpIiAvPgo8dGV4dCB4PSI4MDAiIHk9IjMwNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2MjgyOCIgZm9udC1zaXplPSIxMiIgPnB1bHNlSW46IG3DoXhpbW8gMzAgbXMgZW4gdG90YWw8L3RleHQ+PC9zdmc+Cg==" alt="Tiempos" /></p>
+<p>El sensor recibe un pulso de 10 µs en TRIG y devuelve en ECHO un
+pulso cuya duración es el tiempo de ida y vuelta del sonido.</p>
+<pre><code>distancia = velocidad · tiempo / 2
+Con v = 344,8 m/s (aire a unos 22 °C), cada cm son 58 µs:
+distancia (cm) = duración (µs) / 58</code></pre>
+<p>Se descarta la lectura si no hay eco en 30 ms o si da menos de 2 cm o
+más de 400 cm, que es el alcance del sensor.</p>
+<h3 id="42-la-ronda">4.2 La ronda</h3>
+<p>Cada 2 s se hacen <strong>5 lecturas separadas por 60 ms</strong>,
+para que se apague el eco anterior. El resultado es la <strong>mediana
+de las válidas</strong>: se ordenan y se toma la del medio. Si la
+cantidad es par, se promedian las dos centrales.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Lecturas (cm)</th>
+<th>Promedio</th>
+<th>Mediana</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>65 · 300 · 64 · 66 · 65,5</td>
+<td>112,1</td>
+<td><strong>65,5</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Un eco falso arruina el promedio, pero no mueve la mediana. Con 5
+lecturas tolera hasta 2 valores equivocados.</p>
+<h3 id="43-sin-lectura">4.3 Sin lectura</h3>
+<p>Si hay menos de 3 lecturas válidas, el estado pasa a
+<code>sin_lectura</code>. No se informa distancia, porcentaje ni litros,
+y la página muestra «Sin lectura». Así una falla del sensor no se
+confunde con un tanque vacío.</p>
+<h3 id="44-error-por-temperatura-aceptado">4.4 Error por temperatura
+(aceptado)</h3>
+<p>El equipo no puede medir la temperatura ambiente. Este es el error
+por usar siempre 58:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Temperatura</th>
+<th>Error a 40 cm</th>
+<th>Error a 90 cm</th>
+<th>Error a 140 cm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 °C</td>
+<td>+1,6 cm</td>
+<td>+3,7 cm</td>
+<td>+5,7 cm</td>
+</tr>
+<tr class="even">
+<td>10 °C</td>
+<td>+0,9 cm</td>
+<td>+2,0 cm</td>
+<td>+3,1 cm</td>
+</tr>
+<tr class="odd">
+<td>20 °C</td>
+<td>+0,2 cm</td>
+<td>+0,4 cm</td>
+<td>+0,6 cm</td>
+</tr>
+<tr class="even">
+<td>30 °C</td>
+<td>−0,5 cm</td>
+<td>−1,2 cm</td>
+<td>−1,9 cm</td>
+</tr>
+<tr class="odd">
+<td>40 °C</td>
+<td>−1,2 cm</td>
+<td>−2,7 cm</td>
+<td>−4,2 cm</td>
+</tr>
+</tbody>
+</table></div>
+<p>En las estadísticas, la diferencia entre el día y la noche puede
+aparecer como un pequeño movimiento de agua que no existió.</p>
+<h2 id="5-algoritmo-2-porcentaje-y-litros">5. Algoritmo 2: porcentaje y
+litros</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4NjAgNTYwIiB3aWR0aD0iODYwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5HZW9tZXRyw61hIGRlbCB0YW5xdWU8L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iODYwIiBoZWlnaHQ9IjU2MCIgZmlsbD0iI2ZmZiIvPgo8cmVjdCB4PSIxNzAiIHk9IjkwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgcng9IjQiIGZpbGw9IiNmNGY2ZjgiIHN0cm9rZT0iIzQ0NCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+CjxyZWN0IHg9IjE3MiIgeT0iMzAwIiB3aWR0aD0iMjk2IiBoZWlnaHQ9IjE4OCIgcng9IjAiIGZpbGw9IiM4ZmQwZWUiIHN0cm9rZT0iIzhmZDBlZSIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjxwb2x5bGluZSBwb2ludHM9IjE3MiwzMDAgNDY4LDMwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTU2NWMwIiBzdHJva2Utd2lkdGg9IjIuNSIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIxNzIsMTkwIDQ2OCwxOTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIHN0cm9rZS1kYXNoYXJyYXk9IjcgNSIvPgo8dGV4dCB4PSIzOTIiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJlN2QzMiIgZm9udC1zaXplPSIxNCIgPm5pdmVsIG3DoXhpbW8gKDEwMCAlKTwvdGV4dD4KPHJlY3QgeD0iMjgwIiB5PSI2MiIgd2lkdGg9IjgwIiBoZWlnaHQ9IjI4IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzIwIiB5PSI4MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+SEMtU1IwNDwvdGV4dD4KPHRleHQgeD0iMzIwIiB5PSI0ODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID5mb25kbyAoMCAlKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDk0IDMwMCwyOTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjI5MiIgeT0iMjUwIiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjYzYyODI4IiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0nNjAwJz5kPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI1MTAsOTIgNTEwLDE4OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiIG1hcmtlci1zdGFydD0idXJsKCNhKSIgLz4KPHRleHQgeD0iNTIwIiB5PSIxNDUuMCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMmU3ZDMyIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5vZmZzZXQgKDQwIGNtKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjQwLDkyIDY0MCw0ODgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjY1MCIgeT0iMjk1LjAiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzE3NGE3OCIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+YWx0dXJhICgxNDAgY20pPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzNjAsOTAgNjYwLDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNDcwLDE5MCA1MjAsMTkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNDcwLDQ5MCA2NjAsNDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTIwLDE5MiAxMjAsNDg4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NjYiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2EpIiAvPgo8dGV4dCB4PSIxMTAiIHk9IjM0MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmFsdHVyYSDiiJIgb2Zmc2V0PC90ZXh0Pgo8dGV4dCB4PSIxMTAiIHk9IjM1OCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPihyZWNvcnJpZG8gw7p0aWwpPC90ZXh0Pgo8dGV4dCB4PSI0MzAiIHk9IjUzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9JzYwMCc+cG9yY2VudGFqZSA9IChhbHR1cmEg4oiSIGQpIC8gKGFsdHVyYSDiiJIgb2Zmc2V0KSDCtyAxMDAsIGxpbWl0YWRvIGEgMOKApjEwMDwvdGV4dD4KPHRleHQgeD0iNDMwIiB5PSIzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNSIgPlRvZGFzIGxhcyBkaXN0YW5jaWFzIHNlIG1pZGVuIGRlc2RlIGVsIHNlbnNvciBoYWNpYSBhYmFqbzwvdGV4dD48L3N2Zz4K" alt="Geometría" /></p>
+<pre><code>porcentaje = (altura − distancia) / (altura − offset) · 100, limitado entre 0 y 100
+litros     = porcentaje · litros_al_100 / 100</code></pre>
+<ul>
+<li><code>altura</code>: del sensor al fondo. <code>offset</code>: del
+sensor al nivel máximo.</li>
+<li>Se exige <code>altura ≥ offset + 1 cm</code>, con ambas entre 2 y
+400 cm. Así nunca se divide por cero ni sale invertido.</li>
+<li>Los litros son exactos solo si el tanque tiene la misma sección en
+toda su altura, como el secundario.</li>
+</ul>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Distancia (altura 140, offset 40)</th>
+<th>Porcentaje</th>
+<th>Litros (505 al 100 %)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>40 cm</td>
+<td>100 %</td>
+<td>505</td>
+</tr>
+<tr class="even">
+<td>65 cm</td>
+<td>75 %</td>
+<td>379</td>
+</tr>
+<tr class="odd">
+<td>90 cm</td>
+<td>50 %</td>
+<td>253</td>
+</tr>
+<tr class="even">
+<td>140 cm</td>
+<td>0 %</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-algoritmo-3-configuración">6. Algoritmo 3: configuración</h2>
+<p>Se guarda en <code>/configuracion.json</code>, dentro del equipo:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Significado</th>
+<th>Límites</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>nombre</code></td>
+<td>Nombre que muestran todas las páginas</td>
+<td>1 a 40 caracteres</td>
+</tr>
+<tr class="even">
+<td><code>litros</code></td>
+<td>Litros con el nivel al 100 %</td>
+<td>Mayor que 0</td>
+</tr>
+<tr class="odd">
+<td><code>altura</code>, <code>offset</code></td>
+<td>Distancias en cm (§5)</td>
+<td>2 a 400</td>
+</tr>
+<tr class="even">
+<td><code>host</code></td>
+<td>Dirección <code>.local</code></td>
+<td>24 letras, números o guiones</td>
+</tr>
+<tr class="odd">
+<td><code>ssid</code></td>
+<td>WiFi de la casa. Vacío: solo red propia</td>
+<td>Hasta 32 caracteres</td>
+</tr>
+<tr class="even">
+<td><code>ssid2</code></td>
+<td>Segunda red, por ejemplo un extensor. Vacío: no hay</td>
+<td>Hasta 32, distinta de <code>ssid</code></td>
+</tr>
+<tr class="odd">
+<td><code>pass</code></td>
+<td>Clave de la WiFi, <strong>la misma para las dos redes</strong></td>
+<td>8 a 63</td>
+</tr>
+<tr class="even">
+<td><code>enlace</code></td>
+<td><code>true</code>: <code>ssid</code> es la red propia de otro
+medidor (§10)</td>
+<td>Sin segunda red</td>
+</tr>
+<tr class="odd">
+<td><code>ap_ssid</code>, <code>ap_pass</code>, <code>ap_ip</code></td>
+<td>Red propia del equipo</td>
+<td>Clave de 8 a 63</td>
+</tr>
+<tr class="even">
+<td><code>intervalo_min</code></td>
+<td>Minutos entre registros</td>
+<td>10 a 1440</td>
+</tr>
+<tr class="odd">
+<td><code>servidores_hora</code></td>
+<td>Lista ordenada</td>
+<td>1 a 6</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lectura.</strong> Si el archivo no existe, está dañado o
+tiene un valor fuera de límites, se usan los valores por omisión y la
+página de nivel muestra el motivo.</p>
+<p><strong>Guardado.</strong></p>
+<ol type="1">
+<li>Se comprueba que estén los 14 campos y que cada uno sea válido. Si
+no, responde <strong>400</strong> con el motivo y no cambia nada.</li>
+<li>Una clave vacía significa «dejar la guardada». Si cambia la primera
+red WiFi, la clave es obligatoria.</li>
+<li>Se escribe en un archivo temporal y después se lo renombra. Si se
+corta la luz en el medio, queda la configuración anterior.</li>
+<li>A los 1,5 s el equipo se reinicia, con tiempo para que la respuesta
+llegue al navegador.</li>
+</ol>
+<p><strong>Protección.</strong> La página de configuración pide el
+usuario <code>admin</code> y la clave de la red propia. La conexión es
+HTTP sin cifrar: protege del uso por terceros en la red, no de alguien
+que capture el tráfico.</p>
+<h2 id="7-algoritmo-4-conexión-a-la-wifi">7. Algoritmo 4: conexión a la
+WiFi</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNjAwIiB3aWR0aD0iOTAwIiBoZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5Db25leGnDs24gYSB1bmEgZGUgbGFzIGRvcyBXaUZpIGRlIGxhIGNhc2E8L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iOTAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2ZmZiIvPgo8dGV4dCB4PSI0NTAuMCIgeT0iMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSc2MDAnPkNvbmV4acOzbiBhIHVuYSBkZSBsYXMgZG9zIFdpRmkgZGUgbGEgY2FzYTwvdGV4dD4KPHJlY3QgeD0iNTAuMCIgeT0iNzAuMCIgd2lkdGg9IjI2MCIgaGVpZ2h0PSI2MCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjE4MCIgeT0iOTYuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkJVU0NBTkRPPC90ZXh0Pgo8dGV4dCB4PSIxODAiIHk9IjExMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bWlyYSBxdcOpIHJlZGVzIGhheSB5IGNvbiBxdcOpIHNlw7FhbDwvdGV4dD4KPHJlY3QgeD0iNTYwLjAiIHk9IjcwLjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iNjAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI2ODAiIHk9Ijk2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5JTlRFTlRBTkRPPC90ZXh0Pgo8dGV4dCB4PSI2ODAiIHk9IjExMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bGEgZGUgbWVqb3Igc2XDsWFsLCBoYXN0YSAyMCBzPC90ZXh0Pgo8cGF0aCBkPSJNNjgwIDI1Mi4wTDc5MC4wIDI5MEw2ODAgMzI4LjBMNTcwLjAgMjkweiIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCB4PSI2ODAiIHk9IjI4Ni41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+wr9GYWx0YSBwcm9iYXI8L3RleHQ+Cjx0ZXh0IHg9IjY4MCIgeT0iMzAzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5sYSBvdHJhPzwvdGV4dD4KPHJlY3QgeD0iNTYwLjAiIHk9IjQ3Mi4wIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjU2IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjY4MCIgeT0iNDk2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5DT05FQ1RBREE8L3RleHQ+Cjx0ZXh0IHg9IjY4MCIgeT0iNTEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5mYWxsb3MgPSAwPC90ZXh0Pgo8cmVjdCB4PSI0NS4wIiB5PSIyNTcuMCIgd2lkdGg9IjI3MCIgaGVpZ2h0PSI2NiIgcng9IjQiIGZpbGw9IiNmZGVjZWEiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjE4MCIgeT0iMjc4LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5FU1BFUkFORE88L3RleHQ+Cjx0ZXh0IHg9IjE4MCIgeT0iMjk1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID41LCAxMCwgMzAsIDYwIHMgeSBkZXNwdcOpczwvdGV4dD4KPHRleHQgeD0iMTgwIiB5PSIzMTIuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPjMwMCBzIGVudHJlIGludGVudG9zPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzMTIsMTAwIDU1OCwxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNDM1IiB5PSI5MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+ZW5jb250csOzIGFsZ3VuYTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMTYwLDEzMiAxNjAsMjU1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjkyIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPm5pbmd1bmE8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjIxMCwyNTUgMjEwLDEzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSIzMDAiIHk9IjIwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+dGVybWluw7MgbGEgZXNwZXJhPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI2ODAsMTMyIDY4MCwyNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNzIwIiB5PSIxOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPmZhbGzDszwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNTcwLDI5MCAzMTcsMjkwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjQ0NSIgeT0iMjgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5ObzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNzkwLDI5MCA4NTAsMjkwIDg1MCwxMDAgODAyLDEwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI4MjAiIHk9IjI4MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+U8OtPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI1OTAsMTMyIDUzMCwxOTAgNTMwLDUwMCA1NTgsNTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjQ4MCIgeT0iNDAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5zZSBjb25lY3TDszwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjgwLDUyOCA2ODAsNTY1IDMwLDU2NSAzMCwxMDAgNDgsMTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMzMCIgeT0iNTU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5jb3J0ZSBkZSBtw6FzIGRlIDUgczogdnVlbHZlIGEgYnVzY2FyIGVuc2VndWlkYTwvdGV4dD48L3N2Zz4K" alt="Estados de la WiFi" /></p>
+<p>El equipo cumple dos funciones a la vez: <strong>crea su red
+propia</strong>, siempre, y <strong>se conecta a la WiFi de la
+casa</strong>. Puede tener configuradas dos redes, por ejemplo la del
+router y la de un extensor:</p>
+<ol type="1">
+<li>Busca las redes disponibles, lo que tarda unos segundos, y ordena
+las dos configuradas por señal.</li>
+<li>Intenta con la de mejor señal, hasta 20 s. Termina antes si la red
+no aparece o la clave es incorrecta.</li>
+<li>Si falla, prueba enseguida con la otra.</li>
+<li>Si no se conecta a ninguna, espera <strong>5, 10, 30, 60 y luego 300
+s</strong> entre intentos, sin límite de cantidad.</li>
+<li>Al conectarse, la cuenta vuelve a cero.</li>
+<li>Si se corta por más de 5 s, vuelve a buscar y elige de nuevo.</li>
+</ol>
+<p>Si hay varios equipos con el mismo nombre de red, usa el de mejor
+señal. Si la búsqueda falla, prueba las dos redes en el orden
+configurado. Con una sola red configurada, se conecta directamente, sin
+buscar.</p>
+<p><strong>No cambia de red mientras la conexión funciona</strong>,
+aunque la otra tenga mejor señal: cambia cuando se corta o al
+reiniciar.</p>
+<p><strong>Canal compartido.</strong> El ESP8266 tiene una sola radio,
+así que la red propia pasa al canal de la WiFi de la casa. Al
+conectarse, quien esté en la red propia puede perder la conexión unos
+segundos.</p>
+<p><strong>Excepción:</strong> si alguien está conectado a la red
+propia, espera siempre 300 s. El otro medidor, cuando está enlazado, no
+cuenta. Buscar la WiFi puede cortarle la conexión a esa persona mientras
+configura.</p>
+<p>La página de nivel muestra el motivo de la última falla y cuánto
+falta para el próximo intento.</p>
+<h2 id="8-algoritmo-5-hora">8. Algoritmo 5: hora</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTYwIiB3aWR0aD0iODAwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5Ib3JhOiBsaXN0YSBkZSBzZXJ2aWRvcmVzIHkgcmVzcGFsZG88L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjU2MCIgZmlsbD0iI2ZmZiIvPgo8dGV4dCB4PSI0MDAuMCIgeT0iMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSc2MDAnPkhvcmE6IGxpc3RhIGRlIHNlcnZpZG9yZXMgeSByZXNwYWxkbzwvdGV4dD4KPHJlY3QgeD0iMTMwLjAiIHk9IjUyLjAiIHdpZHRoPSIzMDAiIGhlaWdodD0iMzYiIHJ4PSIxOCIgZmlsbD0iI2U2ZjRlYSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMjgwIiB5PSI3NS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+SGF5IFdpRmkgeSBsYSBob3JhIG5vIGVzdMOhIHZpZ2VudGU8L3RleHQ+CjxyZWN0IHg9IjExMC4wIiB5PSIxMjIuMCIgd2lkdGg9IjM0MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iMTQxLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5jb25zdWx0YSBhbCBzZXJ2aWRvciBkZSBsYSBsaXN0YTwvdGV4dD4KPHRleHQgeD0iMjgwIiB5PSIxNTguNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnkgZXNwZXJhIGhhc3RhIDIwIHM8L3RleHQ+CjxwYXRoIGQ9Ik0yODAgMjAyLjBMMzkwLjAgMjQwTDI4MCAyNzguMEwxNzAuMCAyNDB6IiBmaWxsPSIjZmZmNmUwIiBzdHJva2U9IiNiMjZhMDAiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjx0ZXh0IHg9IjI4MCIgeT0iMjQ1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID7Cv1Jlc3BvbmRpw7M/PC90ZXh0Pgo8cmVjdCB4PSI1MTAuMCIgeT0iMjA5LjAiIHdpZHRoPSIyNDAiIGhlaWdodD0iNjIiIHJ4PSIxOCIgZmlsbD0iI2U2ZjRlYSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNjMwIiB5PSIyMjguMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmxhIGhvcmEgZGVsIHNlcnZpZG9yIG1hbmRhPC90ZXh0Pgo8dGV4dCB4PSI2MzAiIHk9IjI0NS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+Y29ycmlnZSBsb3MgcmVnaXN0cm9zIGVzdGltYWRvczwvdGV4dD4KPHRleHQgeD0iNjMwIiB5PSIyNjIuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnNlIHJlcGl0ZSBjYWRhIDEgaG9yYTwvdGV4dD4KPHBhdGggZD0iTTI4MCAzMTIuMEwzOTAuMCAzNTBMMjgwIDM4OC4wTDE3MC4wIDM1MHoiIGZpbGw9IiNmZmY2ZTAiIHN0cm9rZT0iI2IyNmEwMCIgc3Ryb2tlLXdpZHRoPSIxLjgiLz4KPHRleHQgeD0iMjgwIiB5PSIzNTUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPsK/UXVlZGEgb3Rybz88L3RleHQ+CjxyZWN0IHg9IjUzMC4wIiB5PSIzMzAuMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0MCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjYzMCIgeT0iMzU1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5wYXNhIGFsIHNpZ3VpZW50ZTwvdGV4dD4KPHJlY3QgeD0iMTAwLjAiIHk9IjQzNy4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2ZkZWNlYSIgc3Ryb2tlPSIjYzYyODI4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMjgwIiB5PSI0NTYuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnNpZ3VlIGNvbiBlbCByZWxvaiBpbnRlcm5vPC90ZXh0Pgo8dGV4dCB4PSIyODAiIHk9IjQ3My41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+ZW4gNSBtaW4gdnVlbHZlIGEgZW1wZXphciBsYSBsaXN0YTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDg4IDI4MCwxMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjgwLDE2OCAyODAsMjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjM5MCwyNDAgNTA4LDI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSI0NDUiIHk9IjIzMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+U8OtPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIyODAsMjc4IDI4MCwzMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iMzAwIiB5PSIyOTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPk5vPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzOTAsMzUwIDUyOCwzNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNDUwIiB5PSIzNDEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPlPDrTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNzMwLDM1MCA3NzUsMzUwIDc3NSwxNDUgNDUyLDE0NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyODAsMzg4IDI4MCw0MzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iMzAwIiB5PSI0MTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPk5vPC90ZXh0Pjwvc3ZnPgo=" alt="Reloj" /></p>
+<p>Lista inicial: <code>ar.pool.ntp.org</code>,
+<code>time.google.com</code>, <code>time.cloudflare.com</code> y
+<code>pool.ntp.org</code>. Se puede cambiar en la página de
+configuración.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Origen de la hora</th>
+<th>Cuándo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>servidor</code></td>
+<td>Un servidor, o el otro medidor, dio la hora hace menos de 3
+horas</td>
+</tr>
+<tr class="even">
+<td><code>interno_ajustado</code></td>
+<td>Respondió antes; ahora la mantiene el reloj interno</td>
+</tr>
+<tr class="odd">
+<td><code>interno_estimado</code></td>
+<td>No respondió ninguno desde que se encendió</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>La hora del servidor siempre manda.</strong> Mientras hay
+conexión, la consulta se repite cada hora para corregir la desviación
+del reloj interno.</p>
+<p><strong>Encendido sin red.</strong> El ESP-01 no tiene un reloj con
+pila. Al encender sin red, parte de la hora del último registro
+guardado, así que atrasa el tiempo que estuvo apagado. Cuando un
+servidor responde, se calcula la diferencia y <strong>se corrigen los
+registros hechos desde ese encendido</strong>. Los de encendidos
+anteriores que nunca tuvieron red quedan marcados como estimados.</p>
+<h2 id="9-algoritmo-6-historial-y-estadísticas">9. Algoritmo 6:
+historial y estadísticas</h2>
+<h3 id="91-registro">9.1 Registro</h3>
+<p>Se guarda uno al encender (cuando llega la hora, o a los 90 s) y
+después uno en cada múltiplo del intervalo: con 60 minutos, a cada hora
+en punto. Cada registro ocupa 8 bytes:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Bytes</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 a 3</td>
+<td>Hora UTC, en segundos desde 1970</td>
+</tr>
+<tr class="even">
+<td>4 y 5</td>
+<td>Distancia en mm (65535: sin lectura)</td>
+</tr>
+<tr class="odd">
+<td>6 y 7</td>
+<td>Bits 0 a 13: centésimas de porcentaje (16383: sin lectura). Bit 14:
+hora de servidor. Bit 15: primer registro tras encender</td>
+</tr>
+</tbody>
+</table></div>
+<p>Se guardan en archivos de 1023 registros. Se conservan 8 por tanque:
+al empezar uno nuevo se borra el más viejo.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Carpeta</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/h</code></td>
+<td>Registros de este equipo</td>
+</tr>
+<tr class="even">
+<td><code>/o</code></td>
+<td>Registros del medidor enlazado, solo en el secundario</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Intervalo</th>
+<th>Período que conserva, como mínimo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>60 min</td>
+<td>298 días</td>
+</tr>
+<tr class="even">
+<td>30 min</td>
+<td>149 días</td>
+</tr>
+<tr class="odd">
+<td>10 min</td>
+<td>49 días</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Espacio y desgaste.</strong> La memoria de archivos tiene 256
+KB, en 64 bloques de 4 KB. Con las páginas y los dos historiales
+completos se usan <strong>48 bloques como máximo</strong>. Con archivos
+de 1024 registros, cada uno ocupa un bloque más y los dos historiales no
+entran: por eso son de 1023.</p>
+<p>Cada registro borra alrededor de un bloque, y LittleFS reparte ese
+trabajo entre los libres. Una estimación con 10 000 borrados por bloque,
+para el secundario, que guarda los dos tanques:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Intervalo</th>
+<th>Duración estimada de la memoria</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>60 min</td>
+<td>Unos 9 años</td>
+</tr>
+<tr class="even">
+<td>30 min</td>
+<td>Unos 4 años y medio</td>
+</tr>
+<tr class="odd">
+<td>10 min</td>
+<td>Un año y medio</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Conviene usar 60 minutos</strong> y bajar el intervalo solo
+por un tiempo, para un estudio puntual.</p>
+<h3 id="92-cálculo-de-lo-que-entra-y-sale">9.2 Cálculo de lo que entra y
+sale</h3>
+<p>Lo hace el navegador, para no cargar al ESP-01:</p>
+<ol type="1">
+<li>Toma como referencia el nivel del primer registro.</li>
+<li>Compara cada registro con la referencia. Si cambió <strong>menos de
+1,5 %</strong>, lo ignora: puede ser una ola o el error del sensor.</li>
+<li>Si cambió 1,5 % o más, suma los litros a «entra» o «sale», según el
+signo, y ese nivel pasa a ser la nueva referencia.</li>
+<li>Agrupa por día y por hora del día. Si hay más de 24 horas sin datos,
+empieza de nuevo con otra referencia.</li>
+</ol>
+<p>En el secundario, la página permite <strong>elegir el
+tanque</strong>. Muestra el nivel en el tiempo, los litros por día y el
+promedio según la hora. También permite descargar todo en CSV, que abre
+Excel.</p>
+<p><strong>Límite del método:</strong> si entre dos registros entra y
+sale agua, solo se ve la diferencia. Si la bomba arranca mientras se usa
+agua, conviene un intervalo de 10 o 15 minutos.</p>
+<h2 id="10-algoritmo-7-enlace-entre-los-dos-medidores">10. Algoritmo 7:
+enlace entre los dos medidores</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMzMwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5FbmxhY2UgZW50cmUgbG9zIGRvcyBtZWRpZG9yZXM8L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iOTYwIiBoZWlnaHQ9IjMzMCIgZmlsbD0iI2ZmZiIvPgo8dGV4dCB4PSI0ODAiIHk9IjMwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0nNjAwJz5FbmxhY2UgZW50cmUgbG9zIGRvcyBtZWRpZG9yZXM8L3RleHQ+CjxyZWN0IHg9IjMwIiB5PSI5MCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIxMzAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIxNDUuMCIgeT0iMTE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0nNjAwJz5UYW5xdWUgcHJpbmNpcGFsPC90ZXh0Pgo8dGV4dCB4PSIxNDUuMCIgeT0iMTQzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bGVqb3MgZGUgbGEgY2FzYTwvdGV4dD4KPHRleHQgeD0iMTQ1LjAiIHk9IjE2OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnJlZCBwcm9waWE6IFRhbnF1ZVByaW5jaXBhbDwvdGV4dD4KPHRleHQgeD0iMTQ1LjAiIHk9IjE5MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPjE5Mi4xNjguNS4xPC90ZXh0Pgo8cmVjdCB4PSIzNzAiIHk9IjkwIiB3aWR0aD0iMjMwIiBoZWlnaHQ9IjEzMCIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjQ4NS4wIiB5PSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSc2MDAnPlRhbnF1ZSBzZWN1bmRhcmlvPC90ZXh0Pgo8dGV4dCB4PSI0ODUuMCIgeT0iMTQzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bml2ZWxlcyB5IGVzdGFkw61zdGljYXMgZGUgbG9zIGRvczwvdGV4dD4KPHRleHQgeD0iNDg1LjAiIHk9IjE2OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnJlZCBwcm9waWE6IFRhbnF1ZVNlY3VuZGFyaW88L3RleHQ+Cjx0ZXh0IHg9IjQ4NS4wIiB5PSIxOTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID4xOTIuMTY4LjYuMTwvdGV4dD4KPHJlY3QgeD0iNzIwIiB5PSI5MCIgd2lkdGg9IjIxMCIgaGVpZ2h0PSIxMzAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI4MjUuMCIgeT0iMTE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0nNjAwJz5XaUZpIGRlIGxhIGNhc2E8L3RleHQ+Cjx0ZXh0IHg9IjgyNS4wIiB5PSIxNDMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5yb3V0ZXIgbyBleHRlbnNvcjwvdGV4dD4KPHRleHQgeD0iODI1LjAiIHk9IjE2OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnRlbMOpZm9ubywgUEM8L3RleHQ+Cjx0ZXh0IHg9IjgyNS4wIiB5PSIxOTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5JbnRlcm5ldDwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjYyLDEyNSAzNjgsMTI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMxNSIgeT0iMTE1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+bml2ZWwsIGNhZGEgNSBzPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzNjgsMTg1IDI2MiwxODUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iMzE1IiB5PSIyMDQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5ob3JhPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI2MDIsMTI1IDcxOCwxMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNjYwIiB5PSIxMTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5ww6FnaW5hIHdlYjwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNzE4LDE4NSA2MDIsMTg1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjY2MCIgeT0iMjA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+aG9yYTwvdGV4dD4KPHRleHQgeD0iMzE1IiB5PSIyNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0NDQiIGZvbnQtc2l6ZT0iMTIiID5zZSBjb25lY3RhIGNvbW8gY2xpZW50ZSBhIFRhbnF1ZVNlY3VuZGFyaW88L3RleHQ+Cjx0ZXh0IHg9IjY2MCIgeT0iMjUwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNDQ0IiBmb250LXNpemU9IjEyIiA+c2UgY29uZWN0YSBjb21vIGNsaWVudGU8L3RleHQ+Cjx0ZXh0IHg9IjQ4MCIgeT0iMjk1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5FbCBtaXNtbyBwcm9ncmFtYSBlbiBsb3MgZG9zIGVxdWlwb3M6IHNvbG8gY2FtYmlhIGNvbmZpZ3VyYWNpb24uanNvbjwvdGV4dD48L3N2Zz4K" alt="Enlace" /></p>
+<p>El tanque principal queda lejos de la WiFi de la casa. Por eso se
+conecta a la red propia del secundario, y <strong>la página del
+secundario muestra los dos tanques</strong>.</p>
+<ol type="1">
+<li>El principal manda su medición cada 5 s, en un mensaje UDP al puerto
+4210 del secundario.</li>
+<li>El secundario comprueba que el mensaje venga de su red propia y que
+los valores estén dentro de los límites. Si algo no cumple, lo
+ignora.</li>
+<li>Le contesta con la hora. El principal la usa <strong>solo si al
+secundario se la dio un servidor de Internet</strong>.</li>
+<li>Si pasan 30 s sin mensajes, la página muestra «Sin conexión», hace
+cuánto y el último nivel.</li>
+<li>El secundario registra el nivel del principal junto con el propio,
+con su mismo intervalo, y lo usa para las estadísticas.</li>
+</ol>
+<p><strong>El principal no tiene Internet.</strong> Solo intercambia
+estos mensajes con el secundario, que no le comparte su conexión.</p>
+<p><strong>Si el enlace se corta</strong>, en el secundario faltan los
+registros de ese período: el gráfico queda cortado y los litros se
+calculan entre el último registro anterior y el primero posterior. Con
+más de 24 horas de corte, ese cambio no se cuenta. El principal guarda
+además su historial completo, que se puede ver desde su propia red.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Qué se quiere ver del principal</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nivel, litros, estadísticas y si el sensor responde</td>
+<td>Página del secundario, desde la WiFi de la casa</td>
+</tr>
+<tr class="even">
+<td>Configuración e historial completo</td>
+<td>Conectándose a la red <code>TanquePrincipal</code>, en
+<code>http://192.168.5.1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Condiciones:</strong></p>
+<ul>
+<li>La clave de <code>TanqueSecundario</code> debe ser la misma en los
+dos equipos. Si se cambia en el secundario, hay que ponerla también en
+el principal.</li>
+<li>Las redes propias deben tener IP distintas: <code>192.168.6.1</code>
+y <code>192.168.5.1</code>. La red de la casa tampoco puede usar esos
+rangos.</li>
+<li>El principal tiene que recibir bien la señal de
+<code>TanqueSecundario</code>. Como guía, conviene que sea mejor que −75
+dBm; el valor aparece al pie de su página.</li>
+<li>Cuando el secundario se conecta a la WiFi de la casa puede cambiar
+de canal. El principal pierde el enlace y se reconecta solo.</li>
+<li>El secundario acepta un solo medidor enlazado.</li>
+<li>El secundario recuerda el nombre y la capacidad del principal,
+aunque se reinicie. Para quitarlo hay que volver a cargar las páginas
+(<code>uploadfs</code>), que también borra el historial.</li>
+</ul>
+<h2 id="11-rutas-web-y-carga-del-programa">11. Rutas web y carga del
+programa</h2>
+<h3 id="111-rutas">11.1 Rutas</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Ruta</th>
+<th>Qué devuelve</th>
+<th>Pide clave</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GET /</code> o <code>/index</code></td>
+<td>Página de nivel</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td><code>GET /nivel</code></td>
+<td>Medición actual, en JSON</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td><code>GET /estado</code></td>
+<td>WiFi, hora, memoria y avisos, en JSON</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td><code>GET /estadisticas</code></td>
+<td>Página de estadísticas</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td><code>GET /historial.json</code></td>
+<td>Números del primer y último archivo del historial, de los dos
+tanques</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td><code>GET /historial?archivo=N</code></td>
+<td>Un archivo del historial, en binario. Con
+<code>&amp;tanque=otro</code>, el del enlazado</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td><code>GET /config</code></td>
+<td>Página de configuración</td>
+<td><strong>Sí</strong></td>
+</tr>
+<tr class="even">
+<td><code>GET /config.json</code></td>
+<td>Configuración sin claves</td>
+<td><strong>Sí</strong></td>
+</tr>
+<tr class="odd">
+<td><code>POST /config</code></td>
+<td>Valida, guarda y reinicia</td>
+<td><strong>Sí</strong></td>
+</tr>
+</tbody>
+</table></div>
+<pre class="json"><code>{&quot;estado&quot;:&quot;ok&quot;,&quot;distancia_cm&quot;:65,&quot;porcentaje&quot;:75,&quot;litros&quot;:379,
+ &quot;lecturas_validas&quot;:5,&quot;nombre&quot;:&quot;Tanque secundario&quot;,&quot;capacidad_litros&quot;:505}</code></pre>
+<p>En el secundario, si hay un medidor enlazado, se agrega
+<code>otro</code> con esos mismos campos más <code>vigente</code> y
+<code>hace_s</code> (segundos desde el último mensaje).</p>
+<p>Con el sensor desconectado, <code>estado</code> vale
+<code>sin_lectura</code> y los tres valores son <code>null</code>. Hasta
+terminar la primera ronda vale <code>iniciando</code>.</p>
+<h3 id="112-carga-en-el-esp-01">11.2 Carga en el ESP-01</h3>
+<p><strong>Para pasar de una versión 2 anterior a la 2.3 hay que cargar
+las dos cosas</strong>, el programa y las páginas. Con las páginas
+viejas no se puede guardar la configuración, porque faltan campos.</p>
+<p><strong>Elegir el tanque</strong>, desde la carpeta del proyecto y
+antes de cargar las páginas:</p>
+<pre><code>copy configuraciones\privadas\secundario.json data\configuracion.json
+copy configuraciones\privadas\principal.json data\configuracion.json</code></pre>
+<p>Se usa una sola de las dos líneas, según el equipo, en la terminal de
+VS Code. Reemplaza el archivo anterior. La carpeta <code>privadas</code>
+tiene las claves reales y Git la ignora. Los archivos de
+<code>configuraciones/</code> son los modelos sin claves de la casa.</p>
+<ol type="1">
+<li>Sacar el ESP-01 del equipo, o desconectar ECHO de RX: el sensor y el
+programador usan el mismo pin. El cableado para programar está en <a href="DE-001_Diagrama_Electrico_v0.4.html">DE-001 §6</a>.</li>
+<li>Unir GPIO0 a GND (jumper de programación) y reiniciar.</li>
+<li>Cargar el programa: <code>pio run -t upload</code>.</li>
+<li>Reiniciar en modo programación y cargar las páginas:
+<code>pio run -t uploadfs</code>.</li>
+<li>Quitar el jumper, volver a colocar el ESP-01 (o reconectar ECHO) y
+encender.</li>
+<li>Conectarse a la red <code>TanqueSecundario</code> o
+<code>TanquePrincipal</code>, con la clave inicial
+<code>cambiar-1234</code>. Entrar a Configuración con el usuario
+<code>admin</code> y esa misma clave.</li>
+<li>Revisar las redes y la clave de la WiFi de la casa, y
+<strong>cambiar la de la red propia</strong>, porque la inicial es
+pública.</li>
+</ol>
+<p><strong>Cuidado:</strong> <code>uploadfs</code> borra la
+configuración y el historial guardados en el equipo. Antes de repetirlo,
+descargar el CSV. Para actualizar solo el programa alcanza con los pasos
+1, 2, 3 y 5.</p>
+<h2 id="12-el-programa-archivo-por-archivo">12. El programa, archivo por
+archivo</h2>
+<p>Cada módulo tiene dos archivos: el <code>.h</code> declara lo que
+pueden usar los demás, y el <code>.cpp</code> tiene el código. Las
+funciones marcadas como <em>interna</em> solo se usan dentro de su
+archivo.</p>
+<h3 id="121-maincpp-arranque-y-ciclo">12.1 <code>main.cpp</code>:
+arranque y ciclo</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>setup()</code></td>
+<td>Prepara todo al encender, en el orden del §3</td>
+</tr>
+<tr class="even">
+<td><code>loop()</code></td>
+<td>Toma la hora de <code>millis()</code> una sola vez y se la pasa a
+todos los módulos. Le avisa al reloj si hay Internet: conectado a la
+WiFi y sin ser el medidor enlazado</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="122-logicah-cálculos">12.2 <code>logica.h</code>: cálculos</h3>
+<p>No usa el hardware. Por eso se prueba en la PC.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué recibe</th>
+<th>Qué devuelve</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pulsoACm</code></td>
+<td>Duración del eco, en µs</td>
+<td>Distancia en cm, o «sin valor» si no hubo eco o está fuera de 2 a
+400 cm</td>
+</tr>
+<tr class="even">
+<td><code>medianaValida</code></td>
+<td>Las lecturas de una ronda</td>
+<td>La mediana de las válidas y cuántas fueron. Con menos de 3, «sin
+valor»</td>
+</tr>
+<tr class="odd">
+<td><code>medidasValidas</code></td>
+<td>Altura y offset</td>
+<td>Si se pueden usar: entre 2 y 400 cm, y con 1 cm o más de
+diferencia</td>
+</tr>
+<tr class="even">
+<td><code>porcentajeLleno</code></td>
+<td>Altura, offset y distancia</td>
+<td>Porcentaje de 0 a 100, o «sin valor»</td>
+</tr>
+<tr class="odd">
+<td><code>esperaReintentoMs</code></td>
+<td>Cantidad de fallas seguidas</td>
+<td>Espera de 5, 10, 30, 60 o 300 s</td>
+</tr>
+<tr class="even">
+<td><code>armarRegistro</code></td>
+<td>Hora, distancia, porcentaje y dos avisos</td>
+<td>Un registro de 8 bytes (§9.1)</td>
+</tr>
+<tr class="odd">
+<td><code>ipValida</code></td>
+<td>Un texto</td>
+<td>Si es una dirección IP que se puede usar</td>
+</tr>
+<tr class="even">
+<td><code>nombreDeRedValido</code></td>
+<td>Un texto y su largo máximo</td>
+<td>Si tiene solo letras, números y guiones; con puntos, para los
+servidores</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="123-configuracion-parámetros-del-equipo">12.3
+<code>configuracion</code>: parámetros del equipo</h3>
+<p>Guarda en <code>config</code> todos los campos del §6. En
+<code>errorConfig</code> queda el motivo, si algo falló al leerlos.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>configuracionLeer</code></td>
+<td>Lee <code>/configuracion.json</code>. Lo que falta toma su valor por
+omisión. Si algún dato es inválido, usa todos los valores por
+omisión</td>
+</tr>
+<tr class="even">
+<td><code>configuracionValidar</code></td>
+<td>Revisa cada campo y devuelve el primer error, en palabras. Vacío
+significa que está bien</td>
+</tr>
+<tr class="odd">
+<td><code>configuracionGuardar</code></td>
+<td>Escribe en <code>/configuracion.tmp</code>, comprueba que se haya
+escrito todo y lo renombra</td>
+</tr>
+<tr class="even">
+<td><code>configuracionPonerServidores</code></td>
+<td>Separa la lista de servidores escrita con comas, espacios o
+renglones</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="124-sensor-medición">12.4 <code>sensor</code>: medición</h3>
+<p>Define los pines: <code>TRIG_PIN</code> es GPIO0 y
+<code>ECHO_PIN</code> es GPIO3 (RX). El resultado queda en
+<code>medicion</code>: distancia, porcentaje, cantidad de lecturas
+válidas y si ya terminó una ronda.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sensorIniciar</code></td>
+<td>Configura los pines y deja lista la primera ronda</td>
+</tr>
+<tr class="even">
+<td><code>leerDistanciaCm</code> (<em>interna</em>)</td>
+<td>Manda el pulso de 10 µs y mide el eco, con un límite de 30 ms</td>
+</tr>
+<tr class="odd">
+<td><code>sensorActualizar</code></td>
+<td>Hace como máximo una lectura por vuelta. Al completar 5, calcula la
+mediana y el porcentaje</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="125-red-red-propia-y-wifi-de-la-casa">12.5 <code>red</code>: red
+propia y WiFi de la casa</h3>
+<p>Es una máquina de estados: en cada vuelta mira en cuál está y si debe
+pasar a otro.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Estado</th>
+<th>Qué espera</th>
+<th>A cuál pasa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RED_SIN_CONFIGURAR</code></td>
+<td>Nada: no hay una WiFi cargada</td>
+<td>Queda ahí; la red propia funciona</td>
+</tr>
+<tr class="even">
+<td><code>RED_BUSCANDO</code></td>
+<td>El resultado de la búsqueda, hasta 10 s</td>
+<td><code>INTENTANDO</code>, o <code>ESPERANDO</code> si no aparece
+ninguna</td>
+</tr>
+<tr class="odd">
+<td><code>RED_INTENTANDO</code></td>
+<td>La conexión, hasta 20 s</td>
+<td><code>CONECTADA</code>, la otra red, o <code>ESPERANDO</code></td>
+</tr>
+<tr class="even">
+<td><code>RED_ESPERANDO</code></td>
+<td>El tiempo entre intentos</td>
+<td><code>BUSCANDO</code>, o <code>INTENTANDO</code> si hay una sola
+red</td>
+</tr>
+<tr class="odd">
+<td><code>RED_CONECTADA</code></td>
+<td>Un corte de más de 5 s</td>
+<td>Igual que el anterior</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>redIniciar</code></td>
+<td>Crea la red propia, la dirección <code>.local</code> y empieza el
+primer intento</td>
+</tr>
+<tr class="even">
+<td><code>redActualizar</code></td>
+<td>Recorre la tabla de estados</td>
+</tr>
+<tr class="odd">
+<td><code>empezar</code>, <code>elegir</code> (<em>internas</em>)</td>
+<td>Buscan las redes y las ordenan por señal</td>
+</tr>
+<tr class="even">
+<td><code>candidatasSinBuscar</code> (<em>interna</em>)</td>
+<td>Arma la lista en el orden configurado, cuando hay una sola red o
+falla la búsqueda</td>
+</tr>
+<tr class="odd">
+<td><code>intentar</code>, <code>seguir</code>, <code>fallar</code>
+(<em>internas</em>)</td>
+<td>Se conectan a una red, pasan a la otra o calculan la espera</td>
+</tr>
+<tr class="even">
+<td><code>iniciarMDNS</code>, <code>nombreRed</code>
+(<em>internas</em>)</td>
+<td>Publican la dirección <code>.local</code>; dan el nombre de cada
+red</td>
+</tr>
+<tr class="odd">
+<td><code>redEstadoTexto</code>, <code>redNombre</code>,
+<code>redProximoIntentoS</code></td>
+<td>Informan el estado, la red en uso y los segundos que faltan, para la
+página</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="126-enlace-el-otro-medidor">12.6 <code>enlace</code>: el otro
+medidor</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>enlaceIniciar</code></td>
+<td>En el que recibe, lee de <code>/otro.json</code> el nombre y la
+capacidad del otro medidor</td>
+</tr>
+<tr class="even">
+<td><code>enlaceActualizar</code></td>
+<td>Atiende los mensajes que llegan. En el principal, además envía su
+medición cada 5 s</td>
+</tr>
+<tr class="odd">
+<td><code>recibir</code>, <code>enviar</code> (<em>internas</em>)</td>
+<td>Leen y mandan un mensaje UDP de hasta 400 bytes.
+<code>recibir</code> también contesta con la hora</td>
+</tr>
+<tr class="even">
+<td><code>guardarOtro</code>, <code>enRango</code>
+(<em>internas</em>)</td>
+<td>Comprueban los límites de cada dato y guardan la medición</td>
+</tr>
+<tr class="odd">
+<td><code>vieneDeLaRedPropia</code> (<em>interna</em>)</td>
+<td>Rechaza mensajes de equipos que no están en la red propia</td>
+</tr>
+<tr class="even">
+<td><code>enlaceGuardarDatos</code></td>
+<td>Escribe <code>/otro.json</code>, solo si cambiaron el nombre o la
+capacidad</td>
+</tr>
+<tr class="odd">
+<td><code>enlaceHayOtro</code>, <code>enlaceOtroVigente</code>,
+<code>enlaceResponde</code></td>
+<td>Dicen si hay otro medidor, si llegaron datos en los últimos 30 s y
+si el otro contesta</td>
+</tr>
+<tr class="even">
+<td><code>enlaceOtroAJson</code>, <code>enlaceOtroMedicion</code>,
+<code>enlaceOtroNombre</code>, <code>enlaceOtroCapacidad</code></td>
+<td>Entregan los datos del otro a la página y al historial</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="127-reloj-hora">12.7 <code>reloj</code>: hora</h3>
+<p>El programa trabaja en hora universal (UTC). El navegador la muestra
+en la hora local.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>relojIniciar</code></td>
+<td>Pone el reloj en la última hora conocida, o en el 01/01/2026 si no
+hay ninguna</td>
+</tr>
+<tr class="even">
+<td><code>relojActualizar</code></td>
+<td>Consulta los servidores en orden, 20 s a cada uno. Si no responde
+ninguno, reintenta a los 5 min</td>
+</tr>
+<tr class="odd">
+<td><code>consultar</code>, <code>aceptar</code>
+(<em>internas</em>)</td>
+<td>Preguntan a un servidor; registran la respuesta y cuánto estaba
+corrido el reloj</td>
+</tr>
+<tr class="even">
+<td><code>relojRecibir</code></td>
+<td>Toma la hora que manda el otro medidor. Ignora diferencias de hasta
+1 s</td>
+</tr>
+<tr class="odd">
+<td><code>relojTomarCorreccion</code></td>
+<td>Entrega una sola vez la diferencia, para corregir el historial</td>
+</tr>
+<tr class="even">
+<td><code>relojHora</code>, <code>relojConfirmado</code>,
+<code>relojVigente</code>, <code>relojServidor</code></td>
+<td>Informan la hora, si alguna vez la dio un servidor, si fue hace
+menos de 3 horas y cuál fue</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="128-historial-registros">12.8 <code>historial</code>:
+registros</h3>
+<p>La clase <code>Historial</code> maneja una carpeta. Hay dos:
+<code>historialPropio</code> (<code>/h</code>) e
+<code>historialOtro</code> (<code>/o</code>).</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>historialIniciar</code></td>
+<td>Prepara las dos carpetas</td>
+</tr>
+<tr class="even">
+<td><code>historialActualizar</code></td>
+<td>Decide si toca corregir, registrar el propio, registrar el otro o
+guardar los datos del otro. Hace <strong>una sola escritura por
+vuelta</strong></td>
+</tr>
+<tr class="odd">
+<td><code>Historial::iniciar</code></td>
+<td>Recorre los archivos y encuentra el primero, el último y la hora del
+último registro</td>
+</tr>
+<tr class="even">
+<td><code>Historial::toca</code>, <code>esElPrimero</code></td>
+<td>Dicen si empezó un intervalo nuevo y si es el primer registro desde
+el encendido</td>
+</tr>
+<tr class="odd">
+<td><code>Historial::registrar</code>, <code>agregar</code></td>
+<td>Arman el registro y lo escriben. Si el archivo está lleno o cortado,
+empiezan otro y borran el más viejo</td>
+</tr>
+<tr class="even">
+<td><code>Historial::pedirCorreccion</code>,
+<code>corregirPendiente</code>, <code>corregir</code></td>
+<td>Corrigen la hora de los registros de este encendido, sobre una copia
+que reemplaza al original</td>
+</tr>
+<tr class="odd">
+<td><code>Historial::ruta</code>, <code>ultimaHora</code>,
+<code>primerArchivo</code>, <code>ultimoArchivo</code>,
+<code>cantidad</code></td>
+<td>Dan el nombre de un archivo y los datos del historial</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="129-web-servidor">12.9 <code>web</code>: servidor</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>webIniciar</code></td>
+<td>Asocia cada ruta del §11.1 con su función y arranca el servidor en
+el puerto 80</td>
+</tr>
+<tr class="even">
+<td><code>webActualizar</code></td>
+<td>Guarda la configuración nueva y reinicia a los 1,5 s. Si no se pudo
+guardar, sigue con la anterior y avisa</td>
+</tr>
+<tr class="odd">
+<td><code>responderNivel</code>, <code>responderEstado</code>,
+<code>responderConfig</code> (<em>internas</em>)</td>
+<td>Arman las respuestas de <code>/nivel</code>, <code>/estado</code> y
+<code>/config.json</code>, esta última sin las claves</td>
+</tr>
+<tr class="even">
+<td><code>recibirConfig</code> (<em>interna</em>)</td>
+<td>Comprueba usuario, campos y valores de <code>POST /config</code>. No
+guarda: lo deja pendiente para <code>webActualizar</code></td>
+</tr>
+<tr class="odd">
+<td><code>responderListaHistorial</code>, <code>listaHistorial</code>,
+<code>responderHistorial</code> (<em>internas</em>)</td>
+<td>Informan qué archivos hay y entregan uno</td>
+</tr>
+<tr class="even">
+<td><code>medicionAJson</code>, <code>webMedicionAJson</code></td>
+<td>Dan el formato de <code>/nivel</code>. También lo usa
+<code>enlace</code></td>
+</tr>
+<tr class="odd">
+<td><code>enviarJson</code>, <code>enviarPagina</code>
+(<em>internas</em>)</td>
+<td>Mandan la respuesta. Si falta una página, explican cómo
+cargarla</td>
+</tr>
+<tr class="even">
+<td><code>autorizado</code>, <code>aNumero</code>
+(<em>internas</em>)</td>
+<td>Piden usuario y clave; comprueban que un texto sea un número</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="1210-archivos-escritura-segura">12.10 <code>archivos</code>:
+escritura segura</h3>
+<p>El servidor web puede leer un archivo mientras el programa escribe
+otro. Para que no se crucen, <strong>todas las escrituras posteriores al
+arranque pasan por acá</strong>, de a una.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>archivosEjecutar</code></td>
+<td>Hace la escritura en un temporizador del sistema, que no se
+interrumpe para atender la red</td>
+</tr>
+<tr class="even">
+<td><code>archivosOcupados</code></td>
+<td>Dice si hay una en curso; en ese caso, los demás esperan</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="1211-archivos-que-guarda-el-equipo">12.11 Archivos que guarda el
+equipo</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Archivo</th>
+<th>Contenido</th>
+<th>Quién lo escribe</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/index.html</code>, <code>/config.html</code>,
+<code>/estadisticas.html</code></td>
+<td>Páginas</td>
+<td>Se cargan con <code>uploadfs</code></td>
+</tr>
+<tr class="even">
+<td><code>/configuracion.json</code></td>
+<td>Parámetros, con las claves</td>
+<td><code>uploadfs</code> y la página de configuración</td>
+</tr>
+<tr class="odd">
+<td><code>/h/000001.bin</code>…</td>
+<td>Historial propio</td>
+<td><code>historial</code></td>
+</tr>
+<tr class="even">
+<td><code>/o/000001.bin</code>…</td>
+<td>Historial del otro medidor</td>
+<td><code>historial</code></td>
+</tr>
+<tr class="odd">
+<td><code>/otro.json</code></td>
+<td>Nombre y capacidad del otro medidor</td>
+<td><code>enlace</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="1212-valores-fijos-del-programa">12.12 Valores fijos del
+programa</h3>
+<p>Para cambiarlos hay que editar el código y volver a cargarlo.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Valor</th>
+<th>Constante</th>
+<th>Archivo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>58 µs por cm</td>
+<td><code>US_POR_CM</code></td>
+<td><code>logica.h</code></td>
+</tr>
+<tr class="even">
+<td>Alcance de 2 a 400 cm</td>
+<td><code>DISTANCIA_MIN_CM</code>, <code>DISTANCIA_MAX_CM</code></td>
+<td><code>logica.h</code></td>
+</tr>
+<tr class="odd">
+<td>5 lecturas por ronda, 3 válidas como mínimo</td>
+<td><code>LECTURAS_POR_RONDA</code>, <code>LECTURAS_MINIMAS</code></td>
+<td><code>logica.h</code></td>
+</tr>
+<tr class="even">
+<td>2 s entre rondas, 60 ms entre lecturas</td>
+<td><code>ENTRE_RONDAS_MS</code>, <code>ENTRE_LECTURAS_MS</code></td>
+<td><code>sensor.cpp</code></td>
+</tr>
+<tr class="odd">
+<td>Eco: 30 ms como máximo</td>
+<td><code>LIMITE_PULSO_US</code></td>
+<td><code>sensor.cpp</code></td>
+</tr>
+<tr class="even">
+<td>Pines 0 y 3</td>
+<td><code>TRIG_PIN</code>, <code>ECHO_PIN</code></td>
+<td><code>sensor.h</code></td>
+</tr>
+<tr class="odd">
+<td>Búsqueda de 10 s, intento de 20 s, corte de 5 s</td>
+<td><code>LIMITE_BUSQUEDA_MS</code>, <code>LIMITE_INTENTO_MS</code>,
+<code>TOLERANCIA_CORTE_MS</code></td>
+<td><code>red.cpp</code></td>
+</tr>
+<tr class="even">
+<td>Enlace: puerto 4210, envío cada 5 s, vence a los 30 s</td>
+<td><code>PUERTO</code>, <code>PERIODO_MS</code>,
+<code>VIGENCIA_MS</code></td>
+<td><code>enlace.cpp</code></td>
+</tr>
+<tr class="odd">
+<td>Hora: 20 s por servidor, reintento a los 5 min, vale 3 h</td>
+<td><code>LIMITE_SERVIDOR_MS</code>, <code>ESPERA_LISTA_MS</code>,
+<code>VIGENCIA_MS</code></td>
+<td><code>reloj.cpp</code></td>
+</tr>
+<tr class="even">
+<td>1023 registros por archivo, 8 archivos</td>
+<td><code>REGISTROS_POR_ARCHIVO</code>,
+<code>ARCHIVOS_HISTORIAL</code></td>
+<td><code>historial.h</code></td>
+</tr>
+<tr class="odd">
+<td>Primer registro sin hora: a los 90 s</td>
+<td><code>ESPERA_HORA_MS</code></td>
+<td><code>historial.cpp</code></td>
+</tr>
+<tr class="even">
+<td>Usuario <code>admin</code>, reinicio a los 1,5 s</td>
+<td><code>USUARIO</code>, <code>DEMORA_REINICIO_MS</code></td>
+<td><code>web.cpp</code></td>
+</tr>
+<tr class="odd">
+<td>Cambio mínimo de 1,5 % en las estadísticas</td>
+<td><code>UMBRAL</code></td>
+<td><code>data/estadisticas.html</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-las-páginas-web">13. Las páginas web</h2>
+<p>Están en <code>data/</code>. El equipo solo las entrega; los dibujos
+y las cuentas los hace el navegador, sin usar Internet.</p>
+<h3 id="131-indexhtml-nivel">13.1 <code>index.html</code>: nivel</h3>
+<ul>
+<li>Pide <code>/nivel</code> cada 2 s y dibuja el tanque con porcentaje,
+litros y distancia. Si hay un medidor enlazado, muestra los dos
+tanques.</li>
+<li>Pide <code>/estado</code> cada 10 s y muestra al pie la WiFi, el
+enlace, la hora y los avisos.</li>
+</ul>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Mensaje</th>
+<th>Qué significa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Midiendo...</td>
+<td>Todavía no terminó la primera ronda</td>
+</tr>
+<tr class="even">
+<td>Sin lectura</td>
+<td>El sensor no responde, o hubo menos de 3 lecturas válidas</td>
+</tr>
+<tr class="odd">
+<td>Sin conexión, en el tanque propio</td>
+<td>El navegador no llega al equipo</td>
+</tr>
+<tr class="even">
+<td>Sin conexión, en el otro tanque</td>
+<td>Hace 30 s o más que no llegan sus datos</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="132-confightml-configuración">13.2 <code>config.html</code>:
+configuración</h3>
+<p>Carga los valores de <code>/config.json</code> y los envía a
+<code>POST /config</code>. Antes comprueba que la distancia al fondo
+supere a la del nivel máximo. Después muestra la respuesta del equipo,
+con el motivo si la rechazó. Si se elige el enlace con otro medidor,
+oculta la segunda red.</p>
+<h3 id="133-estadisticashtml-estadísticas">13.3
+<code>estadisticas.html</code>: estadísticas</h3>
+<ol type="1">
+<li>Pide <code>/historial.json</code> para saber qué tanques y archivos
+hay.</li>
+<li>Baja los archivos de a uno y separa los registros de 8 bytes.</li>
+<li>Filtra por período. Deja afuera los registros con hora estimada,
+salvo que se pida incluirlos o no haya otros.</li>
+<li>Calcula lo que entra y sale (§9.2) y dibuja el nivel, los litros por
+día y el promedio por hora.</li>
+<li>Con el botón de descarga arma el CSV: fecha, porcentaje, litros,
+distancia, origen de la hora y si es el primer registro tras
+encender.</li>
+</ol>
+<h2 id="14-pruebas-hechas-en-la-pc">14. Pruebas hechas en la PC</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Qué se probó</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Compilación para ESP-01 (núcleo 3.1.2)</td>
+<td>Sin errores ni advertencias en el código propio</td>
+</tr>
+<tr class="even">
+<td>Pruebas de <code>logica.h</code>
+(<code>test/test_logica</code>)</td>
+<td>6 de 6 correctas</td>
+</tr>
+<tr class="odd">
+<td>2 de 5 lecturas falsas; sensor sin eco</td>
+<td>Mediana correcta; «Sin lectura»</td>
+</tr>
+<tr class="even">
+<td>Dos redes: elige la de mejor señal; una se cae o rechaza la
+clave</td>
+<td>Pasa a la otra</td>
+</tr>
+<tr class="odd">
+<td>Búsqueda que falla o no termina</td>
+<td>Prueba las dos en orden</td>
+</tr>
+<tr class="even">
+<td>Configuración de la versión 2.0, sin segunda red</td>
+<td>Sigue funcionando</td>
+</tr>
+<tr class="odd">
+<td>Los dos equipos a la vez: nivel, sensor sin eco, principal apagado y
+regreso</td>
+<td>La página del secundario muestra cada caso</td>
+</tr>
+<tr class="even">
+<td>Hora del secundario al principal; hora sin confirmar</td>
+<td>La toma; la ignora</td>
+</tr>
+<tr class="odd">
+<td>Registro del principal en el secundario durante 9 horas; cambio de
+tanque en la página; descarga</td>
+<td>Correcto, con decimales y en horas en punto</td>
+</tr>
+<tr class="even">
+<td>Secundario reiniciado con el principal apagado</td>
+<td>Lo recuerda y avisa «Sin conexión»</td>
+</tr>
+<tr class="odd">
+<td>Memoria: LittleFS real en la PC, con los dos historiales llenos y
+rotando</td>
+<td>48 de 64 bloques, sin fallas</td>
+</tr>
+<tr class="even">
+<td>9 mensajes de enlace inválidos o de otra red</td>
+<td>Ignorados</td>
+</tr>
+<tr class="odd">
+<td>Redes ausentes, clave incorrecta, corte y regreso</td>
+<td>Cumple la secuencia de esperas y se reconecta</td>
+</tr>
+<tr class="even">
+<td>Primer servidor de hora caído; todos caídos</td>
+<td>Pasa al siguiente; sigue con el reloj interno</td>
+</tr>
+<tr class="odd">
+<td>Encendido sin red y hora que llega después</td>
+<td>Corrige los registros anteriores</td>
+</tr>
+<tr class="even">
+<td>400 días con un registro por hora</td>
+<td>Quedan 8 archivos y 7555 registros</td>
+</tr>
+<tr class="odd">
+<td>Registro cortado por falta de luz</td>
+<td>Sigue en un archivo nuevo</td>
+</tr>
+<tr class="even">
+<td>Archivos dañados o memoria que no monta</td>
+<td>Red propia activa y aviso en la página</td>
+</tr>
+<tr class="odd">
+<td>Configuración: 17 envíos inválidos</td>
+<td>Los 17 con error 400 y su motivo</td>
+</tr>
+<tr class="even">
+<td>Nombre y clave con comillas, <code>;</code> y <code>\</code></td>
+<td>Se guardan bien</td>
+</tr>
+<tr class="odd">
+<td>Las tres páginas en un navegador, con 33 días de datos
+simulados</td>
+<td>Sin errores</td>
+</tr>
+</tbody>
+</table></div>
+<p>Este documento no cambia el programa, así que no hubo pruebas nuevas.
+Con la versión 2.3 se repitieron la compilación y las pruebas de enlace,
+páginas e historial. Las de WiFi son de la 2.2, y las demás de la 2.0,
+porque esa parte del código no cambió.</p>
+<p>Las pruebas usaron el código real, con reemplazos simples del
+hardware y del servidor web. <strong>Falta comprobar en el
+equipo</strong> el alcance entre los dos equipos, el comportamiento de
+la radio, la memoria libre y la escritura en la flash.</p>
+<h2 id="15-fuentes">15. Fuentes</h2>
+<ul>
+<li><a href="https://web.eece.maine.edu/%7Ezhu/book/lab/HC-SR04%20User%20Manual.pdf">Manual
+del HC-SR04</a>.</li>
+<li>Código del <a href="https://github.com/esp8266/Arduino/tree/3.1.2">núcleo Arduino para
+ESP8266 3.1.2</a> y de <a href="https://github.com/mathieucarbou/ESPAsyncWebServer/tree/v3.0.6">ESP
+Async WebServer 3.0.6</a>.</li>
+</ul>
+</body></html>

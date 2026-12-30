@@ -1,0 +1,4 @@
+# Archivos que crea el simulador. La configuración puede tener claves.
+configuracion_virtual*
+historial_virtual*/
+__pycache__/

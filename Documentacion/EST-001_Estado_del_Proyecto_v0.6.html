@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — EST-001 — Estado del proyecto y
+próximos pasos — v0.6</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--est-001--estado-del-proyecto-y-próximos-pasos--v06">Medidor
+de nivel de agua — EST-001 — Estado del proyecto y próximos pasos —
+v0.6</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>EST-001</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.6 (reemplaza a v0.5, que se conserva)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>28/12/2026</td>
+</tr>
+<tr class="even">
+<td>Estado</td>
+<td>Informe para revisión del usuario</td>
+</tr>
+<tr class="odd">
+<td>Origen</td>
+<td>Respuestas del usuario del 27/12/2026; fotos de un equipo armado y
+pedidos sobre la WiFi del 28/12/2026</td>
+</tr>
+<tr class="even">
+<td>Cambios</td>
+<td>Versión 2.3 del programa: las estadísticas de los dos tanques se ven
+en la página del secundario</td>
+</tr>
+<tr class="odd">
+<td>Qué no se verificó</td>
+<td><strong>La versión 2.3 del programa no se probó en un ESP-01
+real.</strong> Compila para esa placa y se probó en la PC con el sensor
+y la red simulados</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-resumen">1. Resumen</h2>
+<p>La <strong>versión 2 del programa está escrita</strong>, con todo lo
+que pidió el usuario, más la hora por Internet y las estadísticas de
+llenado y vaciado. Falta cargarla en un equipo y probarla.</p>
+<p>La <strong>versión 2.1</strong> agrega una segunda red WiFi: el
+equipo elige la de mejor señal y usa la otra si esa falla. Su red
+propia, <code>TanqueSecundario</code> en <code>192.168.6.1</code>, sigue
+siempre activa.</p>
+<p>La <strong>versión 2.2</strong> enlaza los dos medidores: el
+principal se conecta a <code>TanqueSecundario</code>, y la página del
+secundario muestra los dos tanques. El programa es el mismo en los dos
+equipos; solo cambia la configuración (<a href="DT-FW-001_Firmware_y_Algoritmos_v0.5.html">DT-FW-001 §10</a>).</p>
+<p>La <strong>versión 2.3</strong> registra en el secundario el nivel de
+los dos tanques, para ver las estadísticas de ambos desde la casa.</p>
+<p>Las fotos del equipo armado permitieron identificar casi todo el
+circuito. También muestran un problema de <strong>seguridad</strong>:
+hay 220 V dentro de la caja del sensor, con señales de humedad (§3,
+S-01).</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Componente</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Programa</td>
+<td>Versión 2.3. Ocupa 439 KB de los 762 KB disponibles (58 %) y 38 KB
+de RAM estática (46 %)</td>
+</tr>
+<tr class="even">
+<td>Páginas web</td>
+<td>Nivel, configuración y estadísticas (nueva)</td>
+</tr>
+<tr class="odd">
+<td>Circuito</td>
+<td>Identificado en fotos; falta medir el divisor y el pin de ECHO: <a href="DE-001_Diagrama_Electrico_v0.3.html">DE-001</a></td>
+</tr>
+<tr class="even">
+<td>Caja 3D</td>
+<td>Sin cambios: <a href="MEC-001_Piezas_3D_v0.1.html">MEC-001</a></td>
+</tr>
+<tr class="odd">
+<td>Simulación</td>
+<td>Medidor virtual en <code>CoppeliaSim/</code>, documento SIM-001.
+Reproduce la versión 2.2 del programa; faltan las estadísticas de los
+dos tanques</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-respuestas-del-usuario">2. Respuestas del usuario</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Respuesta</th>
+<th>Qué se hizo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C&#8209;01</td>
+<td>Envió fotos de un equipo armado</td>
+<td>Son compatibles con GPIO3 (RX), que es lo que usa el código, pero no
+lo confirman. Falta medir: DE-001 §4</td>
+</tr>
+<tr class="even">
+<td>C&#8209;02</td>
+<td>Se usa una fuente de 5 V a 3,3 V</td>
+<td>Es un AMS1117-3.3. Los 5 V salen de una fuente de 220 V dentro de la
+caja, sin marca ni modelo visibles</td>
+</tr>
+<tr class="odd">
+<td>C&#8209;03</td>
+<td>Se ven en las fotos</td>
+<td>2,7 kΩ y 4,7 kΩ (una banda dudosa). ECHO queda en 3,18 V, correcto
+para el ESP-01</td>
+</tr>
+<tr class="even">
+<td>C&#8209;04</td>
+<td>Dos tanques: principal de 2000 l; secundario redondo, de 72 cm de
+diámetro y 1,24 m de alto</td>
+<td>Un solo programa para los dos, y un archivo de configuración para
+cada uno</td>
+</tr>
+<tr class="odd">
+<td>C&#8209;05</td>
+<td>No se usa el relé, es de otro proyecto</td>
+<td>Retirado del código y de los documentos vigentes. Falta borrar
+<code>Information.txt</code> (§5)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="capacidad-del-tanque-secundario">Capacidad del tanque
+secundario</h3>
+<pre><code>Volumen total = π · (36 cm)² · 124 cm = 504 874 cm³ ≈ 505 litros
+Por cada cm de altura: 4,07 litros</code></pre>
+<p><strong>A verificar:</strong> la configuración actual (sensor al
+fondo 140 cm, sensor al nivel máximo 40 cm) admite 100 cm de agua. Eso
+son <strong>407 litros</strong>, no 505. El medidor virtual lo muestra:
+con 75 cm de agua hay 305 litros y el equipo informa 379. El dato
+«litros» debe corresponder al nivel del 100 %. Se cargó 505; hay que
+medir las dos distancias en el tanque y ajustarlo.</p>
+<h2 id="3-hallazgos">3. Hallazgos</h2>
+<h3 id="nuevo-s-01-220-v-dentro-de-la-caja-del-sensor">Nuevo: S-01, 220
+V dentro de la caja del sensor</h3>
+<p>La fuente es una placa abierta, y hay terminales con aspecto de
+óxido. <strong>Conviene no reinstalar ese equipo como está.</strong> La
+solución recomendada es alimentar con un cargador cerrado de 5 V en un
+lugar seco y llevar solo los 5 V al sensor. El detalle está en <a href="DE-001_Diagrama_Electrico_v0.3.html">DE-001 §7</a>.</p>
+<h3 id="hallazgos-de-la-v01">Hallazgos de la v0.1</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Id</th>
+<th>Estado</th>
+<th>Cómo quedó</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A&#8209;01</td>
+<td><strong>Requiere al usuario</strong></td>
+<td>El programa ya no tiene claves de la casa. La configuración real va
+en <code>data/configuracion.json</code>, que Git ignora. Las claves
+viejas siguen en el historial público de GitHub: ver §5</td>
+</tr>
+<tr class="even">
+<td>A&#8209;02</td>
+<td>Resuelto</td>
+<td>La configuración pide usuario y clave, y las claves guardadas nunca
+se envían (§4)</td>
+</tr>
+<tr class="odd">
+<td>A&#8209;03</td>
+<td>Resuelto</td>
+<td>Campo <code>estado</code> en el JSON; la página muestra «Sin
+lectura»</td>
+</tr>
+<tr class="even">
+<td>A&#8209;04</td>
+<td>Resuelto</td>
+<td>Se comprueban todos los campos; si algo falta o está mal, responde
+error 400 con el motivo</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;01</td>
+<td>Resuelto</td>
+<td>Mediana de 5 mediciones, con 3 válidas como mínimo</td>
+</tr>
+<tr class="even">
+<td>M&#8209;02</td>
+<td>Resuelto</td>
+<td>La distancia al fondo debe superar a la del nivel máximo en 1 cm o
+más</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;03</td>
+<td>Resuelto</td>
+<td>Configuración en JSON con ArduinoJson</td>
+</tr>
+<tr class="even">
+<td>M&#8209;04</td>
+<td><strong>Error aceptado</strong></td>
+<td>El ESP8266 y el HC-SR04 no miden la temperatura ambiente. El error
+está en <a href="DT-FW-001_Firmware_y_Algoritmos_v0.5.html">DT-FW-001
+§4.4</a></td>
+</tr>
+<tr class="odd">
+<td>M&#8209;05</td>
+<td>Resuelto</td>
+<td>Todos los tiempos usan <code>millis()</code></td>
+</tr>
+<tr class="even">
+<td>M&#8209;06</td>
+<td>Resuelto</td>
+<td>La red propia se crea siempre, y la página explica la falla</td>
+</tr>
+<tr class="odd">
+<td>M&#8209;07</td>
+<td>Resuelto</td>
+<td>Se quitó <code>targets = uploadfs</code></td>
+</tr>
+<tr class="even">
+<td>B&#8209;01</td>
+<td>Resuelto</td>
+<td>Nombre y litros salen solo del archivo de configuración</td>
+</tr>
+<tr class="odd">
+<td>B&#8209;02</td>
+<td>Resuelto</td>
+<td>Un único juego de valores por omisión, en
+<code>configuracion.h</code></td>
+</tr>
+<tr class="even">
+<td>B&#8209;03</td>
+<td>Resuelto</td>
+<td>«Secundario» en todos lados, incluida la dirección
+<code>tanque-secundario.local</code></td>
+</tr>
+<tr class="odd">
+<td>B&#8209;04</td>
+<td>Resuelto, ampliado</td>
+<td>Hora por lista de servidores, con respaldo en el reloj interno, y
+registro para estadísticas</td>
+</tr>
+<tr class="even">
+<td>B&#8209;05</td>
+<td>Resuelto</td>
+<td>Versiones fijas en <code>platformio.ini</code></td>
+</tr>
+<tr class="odd">
+<td>B&#8209;06</td>
+<td>Resuelto</td>
+<td><code>step=&quot;0.1&quot;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reintentos de WiFi.</strong> La versión 1 esperaba 9,2 s al
+encender y después hacía un intento cada 5 000 000 de vueltas del
+programa, sin límite ni tiempo definido. La versión 2.1 tiene una
+secuencia propia: 5, 10, 30, 60 y 300 s entre intentos. El detalle está
+en DT-FW-001 §7.</p>
+<h2 id="4-dónde-está-configjson-a-02">4. ¿Dónde está
+<code>/config.json</code>? (A-02)</h2>
+<p>No es un archivo de la carpeta: es una <strong>dirección web</strong>
+que atiende el programa, como
+<code>http://192.168.6.1/config.json</code>. En la versión 1, cualquiera
+conectado a la red podía abrirla y leer las claves. En la versión 2 pide
+usuario (<code>admin</code>) y clave (la de la red propia del equipo), y
+no incluye ninguna clave.</p>
+<p>El archivo donde se guardan los datos se llama
+<code>configuracion.json</code>, para no confundirlos.</p>
+<h2 id="5-lo-que-tiene-que-hacer-el-usuario">5. Lo que tiene que hacer
+el usuario</h2>
+<ol type="1">
+<li><strong>Borrar los archivos que ya no se usan</strong>, en la
+terminal de VS Code (PowerShell), desde la carpeta del proyecto:</li>
+</ol>
+<pre><code>del Information.txt, data\config.txt, include\NTPClient.h, include\NPTClient.h, include\TimeLib.h, include\Timezone.h</code></pre>
+<ol start="2" type="1">
+<li><strong>Proteger las claves.</strong> Los archivos subidos a GitHub
+incluyen claves en el historial. Conviene pasar el repositorio a privado
+y no volver a usar esas claves.</li>
+<li><strong>Cargar la versión 2.3 en los dos equipos</strong>, programa
+y páginas, cada uno con su configuración (DT-FW-001 §11).</li>
+<li><strong>Medir el divisor y el pin de ECHO</strong> con el tester,
+sin alimentación (DE-001 §4).</li>
+<li><strong>Resolver la alimentación</strong> antes de volver a instalar
+el equipo (S-01).</li>
+<li><strong>Medir en cada tanque</strong> las distancias del sensor al
+fondo y al nivel máximo.</li>
+</ol>
+<h2 id="6-próximos-pasos">6. Próximos pasos</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Paso</th>
+<th>Qué se hace</th>
+<th>Quién</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Cargar la versión 2.3 en los dos equipos y hacer la prueba de banco
+(§7)</td>
+<td>Usuario</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Medir el divisor y el pin de ECHO, y emitir DE-001 definitivo</td>
+<td>Usuario y Claude</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Decidir la alimentación: 5 V desde afuera (recomendado) o fuente
+protegida en la caja</td>
+<td>Usuario</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Instalar y dejar registrar un mes</td>
+<td>Usuario</td>
+<td>Pasos 1 y 3</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Manual de usuario y versión 1.0 de los documentos</td>
+<td>Claude</td>
+<td>Pasos 1, 2 y 3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-prueba-de-banco-propuesta">7. Prueba de banco propuesta</h2>
+<p>Hacerla con 5 V de un cargador cerrado, <strong>sin conectar la
+fuente de 220 V de la caja</strong>.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Prueba</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Medir a 40, 65, 90, 115 y 140 cm con cinta métrica</td>
+<td>Diferencia de hasta 2 cm</td>
+</tr>
+<tr class="even">
+<td>Desconectar ECHO</td>
+<td>«Sin lectura» en unos 4 s</td>
+</tr>
+<tr class="odd">
+<td>Encender con el router apagado</td>
+<td>Se puede entrar por la red propia; la página muestra los
+reintentos</td>
+</tr>
+<tr class="even">
+<td>Encender el router</td>
+<td>Se conecta solo, como máximo 6 minutos después</td>
+</tr>
+<tr class="odd">
+<td>Con las dos redes encendidas, mirar la página de nivel</td>
+<td>Muestra a cuál se conectó y con qué señal</td>
+</tr>
+<tr class="even">
+<td>Apagar la red en uso y dejar la otra</td>
+<td>Pasa a la otra en menos de 1 minuto, si nadie está en la red
+propia</td>
+</tr>
+<tr class="odd">
+<td>Con los dos equipos encendidos, mirar la página del secundario</td>
+<td>Aparecen los dos tanques</td>
+</tr>
+<tr class="even">
+<td>Después de unas horas, abrir Estadísticas en el secundario y elegir
+cada tanque</td>
+<td>Aparecen registros de los dos</td>
+</tr>
+<tr class="odd">
+<td>Apagar el principal</td>
+<td>«Sin conexión» en unos 30 s; al encenderlo, vuelve solo</td>
+</tr>
+<tr class="even">
+<td>Poner el principal en su lugar definitivo y mirar la señal al pie de
+su página</td>
+<td>Mejor que −75 dBm</td>
+</tr>
+<tr class="odd">
+<td>Mirar la hora en la página de nivel</td>
+<td>«Hora de Internet», correcta</td>
+</tr>
+<tr class="even">
+<td>Guardar la configuración con una distancia mal puesta</td>
+<td>La rechaza y dice por qué</td>
+</tr>
+<tr class="odd">
+<td>Cortar la alimentación y volver a encender</td>
+<td>Conserva la configuración y el historial</td>
+</tr>
+</tbody>
+</table></div>
+</body></html>

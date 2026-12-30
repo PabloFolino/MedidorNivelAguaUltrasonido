@@ -1,0 +1,31 @@
+{
+  "version": "v0.6",
+  "fecha": "2026-12-28",
+  "archivos": {
+    "DE-001_Diagrama_Electrico_v0.3.html": "e0d909511c0fd64a17c671deaef3178592feb782f3f692aa177ab8bc131430c0",
+    "DE-001_Diagrama_Electrico_v0.3.md": "dc08a3f22e2542be6fa426f527ab84e2d13f1e4a164f2314ad92f88074b51c05",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.5.html": "3c2e78b9c1ec1f9af3e8afc2b2b5936ec962627a38a5370884133e25ba193445",
+    "DT-FW-001_Firmware_y_Algoritmos_v0.5.md": "7bf73ed835c5812a0d7510c612c080347c14902d03b687e8671fb5208aa3a414",
+    "EST-001_Estado_del_Proyecto_v0.6.html": "ff87cec4b075c3d66672a4e8fb87369d75b7c526ee5a952bae1f26594020dcf7",
+    "EST-001_Estado_del_Proyecto_v0.6.md": "63f1438de8ac1051513542a6abfacc206cf5cbd0266421e734b1b03418fb41ca",
+    "INDEX_v0.6.html": "f1fad1e6c63f7832fdccf4ac5a44bd7fc831835cbd1fa13ce56d272888acceac",
+    "INDEX_v0.6.md": "ce4ec955c367ea1b9853d4c11dbb5790d7d0baee37323549c192242b468db268",
+    "Images/DE-001_Diagrama_Electrico_v0.3.svg": "0ce7a924d021f316840239e82b9e0414007810efe9f88f3c065c25267507e414",
+    "Images/DE-001_Foto_Conjunto_v0.3.jpg": "097902fa4c7cb42b5b854fb15ec39c55cfe6aeb8dfab52b431d2070b7b1fa4b5",
+    "Images/DE-001_Foto_Divisor_v0.3.jpg": "9a43bdb7afe0628995bf644ac08bba55e3ae8f169c193988dd0d81bcb12e0281",
+    "Images/DE-001_Foto_ESP01_v0.3.jpg": "f03820731eb7e0c3359d83eda367bb91a4b009163f7026ac6ec6f2e3af502b8a",
+    "Images/DE-001_Foto_Fuente_5V_v0.3.jpg": "2a0cdf2fe3b05cf6eeeb9a972944de7e5afbdb2ea71c6c2e3f9efd1de256b837",
+    "Images/DE-001_Foto_Regulador_v0.3.jpg": "1f02950cc6131f3adead1388794633d9031e17ca19d9d42e830c366c07e65f46",
+    "Images/DT-FW-001_Enlace_v0.5.svg": "063d88890e889ca5582b67e647b48410b70874013a70b28cf1152199042a1f2c",
+    "Images/DT-FW-001_Estados_WiFi_v0.3.svg": "b5e43d3e7db798f58db0ad9fc9805addacbce18cf8dfba63bda4bc19cce16269",
+    "Images/DT-FW-001_Flujo_Medicion_v0.2.svg": "1e2d2f967b01eb5b05044176acaabb6a638f82d3699f69be32e5eb4889cd29aa",
+    "Images/DT-FW-001_Flujo_Reloj_v0.2.svg": "7cb10c093b70a8fd14d8d3b43d2193242853678ee155d723b6b83e05d0080cd8",
+    "Images/DT-FW-001_Flujo_Setup_v0.2.svg": "5c4380116b32e0d5b79c6fb63f5312e14a2528d39340a5dcc1abc1bd52785f7d",
+    "Images/DT-FW-001_Geometria_Tanque_v0.2.svg": "fb48e9891b8a4ab039b33cfd6b0cc06e08c24eb4672d217edfb105257fcc0abe",
+    "Images/DT-FW-001_Tiempos_HC-SR04_v0.2.svg": "d8642c643b2a451944b4aaab124a3a8895a04c3bd8da679dd44fe31348538478",
+    "Images/MEC-001_Base_ver7_v0.1.png": "40ee62c305b1ffd879823b151b3226eefc42beb978dff24784588e96ad18cfd9",
+    "Images/MEC-001_Tapa_ver7_v0.1.png": "6a257d182ce6a12da8104bc2d074da10368ff7583a54d9efdf34d7225ec9ffb9",
+    "MEC-001_Piezas_3D_v0.1.html": "13e9088c691496d8a1f89a3ddc1348805f04c959bbf7336db654701b08e0de89",
+    "MEC-001_Piezas_3D_v0.1.md": "6c37a190c7f46a9bb50ff570a9374df06756bd37c5dceb07a1f25f7ff3497d5d"
+  }
+}

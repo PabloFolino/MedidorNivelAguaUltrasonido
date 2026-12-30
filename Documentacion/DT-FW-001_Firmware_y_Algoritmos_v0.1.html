@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medidor de nivel de agua — DT-FW-001 — Firmware y algoritmos —
+v0.1</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;max-width:1100px;margin:0 auto;padding:24px 28px;background:#fdfdfd;color:#1a1a1a}
+h1{border-bottom:3px solid #174a78;padding-bottom:.3em}
+h2{margin-top:2em;border-bottom:1px solid #d5dee8;padding-bottom:.2em}
+table{border-collapse:collapse;width:100%;margin:1em 0 2em;font-size:.9em}
+th,td{border:1px solid #cbd5df;padding:7px 9px;vertical-align:top;text-align:left;hyphens:manual}
+thead{background:#eaf0f6}
+tbody tr:nth-child(even){background:#f7f9fb}
+pre{background:#f4f6f8;border:1px solid #dce3ea;padding:12px;overflow-x:auto}
+code{overflow-wrap:anywhere}
+a{color:#145b91}
+.wrap{overflow-x:auto}
+img{display:block;max-width:100%;height:auto;margin:1em auto;background:#fff}
+figure{margin:1em 0}figcaption{text-align:center;font-size:.85em}
+@media (prefers-color-scheme:dark){body{background:#15191e;color:#e6e9ed}thead{background:#22303f}tbody tr:nth-child(even){background:#1b2127}th,td{border-color:#3a4654}pre{background:#1d242b;border-color:#33404c}a{color:#7fb8e6}h1,h2{border-color:#3d6a91}}
+</style>
+</head>
+<body>
+<h1 id="medidor-de-nivel-de-agua--dt-fw-001--firmware-y-algoritmos--v01">Medidor
+de nivel de agua — DT-FW-001 — Firmware y algoritmos — v0.1</h1>
+<h2 id="control-documental">Control documental</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Documento</td>
+<td>DT-FW-001</td>
+</tr>
+<tr class="even">
+<td>Versión</td>
+<td>v0.1 (primera versión)</td>
+</tr>
+<tr class="odd">
+<td>Fecha</td>
+<td>26/12/2026</td>
+</tr>
+<tr class="even">
+<td>Estado</td>
+<td>Describe el código tal como está; para revisión del usuario</td>
+</tr>
+<tr class="odd">
+<td>Código documentado</td>
+<td><code>src/main.cpp</code> versión 1 (329 líneas),
+<code>data/index.html</code>, <code>data/config.html</code>,
+<code>platformio.ini</code></td>
+</tr>
+<tr class="even">
+<td>Cómo se verificó</td>
+<td>Lectura completa del código; comparación con el firmware compilado;
+cálculo de los ejemplos con la misma fórmula. No se probó en el
+equipo</td>
+</tr>
+<tr class="odd">
+<td>Relacionados</td>
+<td><a href="EST-001_Estado_del_Proyecto_v0.1.html">EST-001</a>
+(hallazgos), <a href="DE-001_Diagrama_Electrico_v0.1.html">DE-001</a>
+(circuito)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-qué-hace">1. Qué hace</h2>
+<p>Un ESP-01 mide con un HC-SR04 la distancia entre la tapa del tanque y
+el agua, la convierte en porcentaje de llenado y la publica en una
+página web. Se puede entrar de dos formas:</p>
+<ul>
+<li><strong>Por la red propia del equipo</strong> (punto de acceso):
+<code>http://192.168.6.1</code>, según la configuración actual.</li>
+<li><strong>Por la WiFi de la casa</strong>: con la IP que asigne el
+router o con <code>http://tanque-segundario.local</code>.</li>
+</ul>
+<p>No usa Internet ni guarda historial.</p>
+<h2 id="2-plataforma">2. Plataforma</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Elemento</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Placa</td>
+<td>ESP-01 de 1 MB (<code>esp01_1m</code>)</td>
+</tr>
+<tr class="even">
+<td>Entorno</td>
+<td>PlatformIO, <code>espressif8266</code>, Arduino</td>
+</tr>
+<tr class="odd">
+<td>Memoria de archivos</td>
+<td>LittleFS, 256 KB (<code>littlefs.bin</code> de 262 144 bytes)</td>
+</tr>
+<tr class="even">
+<td>ESP Async WebServer</td>
+<td>3.0.6 (mathieucarbou), instalada en la PC del usuario</td>
+</tr>
+<tr class="odd">
+<td>ESPAsyncTCP</td>
+<td>2.0.0 (esp32async); también está instalada ESPAsyncTCP-esphome
+2.0.0</td>
+</tr>
+<tr class="even">
+<td>Puerto serie</td>
+<td>115200 baudios, solo para mensajes de diagnóstico</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-constantes-y-variables">3. Constantes y variables</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Nombre</th>
+<th>Valor</th>
+<th>Para qué sirve</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>TRIG_PIN</code></td>
+<td>0</td>
+<td>Salida que dispara el sensor</td>
+</tr>
+<tr class="even">
+<td><code>ECHO_PIN</code></td>
+<td>3</td>
+<td>Entrada que recibe el eco. <strong>El comentario inicial dice GPIO2;
+el valor usado es 3</strong></td>
+</tr>
+<tr class="odd">
+<td><code>MEASURE_TIMEOUT_US</code></td>
+<td>30000</td>
+<td>Espera máxima de una medición, en µs</td>
+</tr>
+<tr class="even">
+<td><code>REINTENTOS</code></td>
+<td>50</td>
+<td>Controla la espera de conexión (46 vueltas reales, ver §7.2)</td>
+</tr>
+<tr class="odd">
+<td><code>LOOP_PRINCIPAL</code></td>
+<td>5000000</td>
+<td>Vueltas de <code>loop()</code> entre controles de red</td>
+</tr>
+<tr class="even">
+<td><code>tankHeight</code></td>
+<td>140,0 cm</td>
+<td>Distancia del sensor al fondo (<code>altura</code> en la
+página)</td>
+</tr>
+<tr class="odd">
+<td><code>offset</code></td>
+<td>40,0 cm</td>
+<td>Distancia del sensor al nivel máximo del agua</td>
+</tr>
+<tr class="even">
+<td><code>LABEL_DEBUG</code></td>
+<td><code>true</code></td>
+<td>Habilita los mensajes por el puerto serie. Incluyen las claves de
+WiFi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-algoritmo-1-medición-de-distancia">4. Algoritmo 1: medición de
+distancia</h2>
+<p>Función <code>measureDistanceCm()</code>,
+<code>main.cpp:92-101</code>.</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgMzMwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5EaWFncmFtYSBkZSB0aWVtcG9zIGRlbCBIQy1TUjA0PC90aXRsZT48ZGVmcz48bWFya2VyIGlkPSJhIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiMxNzRhNzgiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSIzMzAiIGZpbGw9IiNmZmYiLz4KPHRleHQgeD0iNDgwIiB5PSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+VW5hIG1lZGljacOzbjogbWVhc3VyZURpc3RhbmNlQ20oKSAoc2luIGVzY2FsYSk8L3RleHQ+Cjx0ZXh0IHg9IjEwMCIgeT0iOTUiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPlRSSUc8L3RleHQ+Cjx0ZXh0IHg9IjEwMCIgeT0iMTExIiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEyIiA+R1BJTzA8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjExNSwxMDUgMTgwLDEwNSAxODAsNzAgMjYwLDcwIDI2MCwxMDUgOTIwLDEwNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTU2NWMwIiBzdHJva2Utd2lkdGg9IjIuNSIgICAvPgo8dGV4dCB4PSIyMjAiIHk9IjYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+MTAgwrVzPC90ZXh0Pgo8dGV4dCB4PSIxMDAiIHk9IjE3MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+VWx0cmFzb25pZG88L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4NSwxNTUgMjg1LDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMjkyLDE1NSAyOTIsMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyOTksMTU1IDI5OSwxNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMwNiwxNTUgMzA2LDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzEzLDE1NSAzMTMsMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMjAsMTU1IDMyMCwxNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMyNywxNTUgMzI3LDE3NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzM0LDE1NSAzMzQsMTc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8dGV4dCB4PSIzMTMiIHk9IjE0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPnLDoWZhZ2EgZGUgOCBwdWxzb3MgYSA0MCBrSHo8L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjcwMCwxNjAgNzAwLDE3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2FhIiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNzA3LDE2MCA3MDcsMTcyIiBmaWxsPSJub25lIiBzdHJva2U9IiM3YWEiIHN0cm9rZS13aWR0aD0iMyIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSI3MTQsMTYwIDcxNCwxNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdhYSIgc3Ryb2tlLXdpZHRoPSIzIiAgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjcyMSwxNjAgNzIxLDE3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2FhIiBzdHJva2Utd2lkdGg9IjMiICAgLz4KPHRleHQgeD0iNzEzIiB5PSIxNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5lY288L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjM0NSwxNjUgNjkwLDE2NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTk5IiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhKSIgIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPgo8dGV4dCB4PSIxMDAiIHk9IjI0MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+RUNITzwvdGV4dD4KPHRleHQgeD0iMTAwIiB5PSIyNTYiIHRleHQtYW5jaG9yPSJlbmQiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTIiID5HUElPMzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMTE1LDI1MCAzNDUsMjUwIDM0NSwyMTUgNzE1LDIxNSA3MTUsMjUwIDkyMCwyNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIyLjUiICAgLz4KPHRleHQgeD0iNTMwIiB5PSIyMDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyZTdkMzIiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPmR1cmF0aW9uICjCtXMpPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzNDcsMjc1IDcxMywyNzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYSkiIG1hcmtlci1zdGFydD0idXJsKCNhKSIgLz4KPHRleHQgeD0iNTMwIiB5PSIyOTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSc2MDAnPmRpc3RhbmNpYSAoY20pID0gZHVyYXRpb24gLyA1ODwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMjYwLDMxMiA5MjAsMzEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNjNjI4MjgiIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjgwMCIgeT0iMzA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzYyODI4IiBmb250LXNpemU9IjEyIiA+cHVsc2VJbjogbcOheGltbyAzMCBtcyBlbiB0b3RhbDwvdGV4dD48L3N2Zz4K" alt="Diagrama de tiempos" /></p>
+<h3 id="41-pasos">4.1 Pasos</h3>
+<ol type="1">
+<li>Pone TRIG en bajo 2 µs, para partir de un estado conocido.</li>
+<li>Pone TRIG en alto 10 µs. Es el pulso mínimo que pide el sensor.</li>
+<li>El sensor emite 8 pulsos de 40 kHz y sube ECHO.</li>
+<li>ECHO baja cuando vuelve el eco. <code>pulseIn()</code> mide cuántos
+microsegundos estuvo en alto.</li>
+<li>Si <code>pulseIn()</code> devuelve 0, la función devuelve
+<code>NAN</code> («sin lectura»). Si no, devuelve
+<code>duration / 58</code>.</li>
+</ol>
+<h3 id="42-de-dónde-sale-el-58">4.2 De dónde sale el 58</h3>
+<p>El sonido recorre el camino dos veces, ida y vuelta:</p>
+<pre><code>distancia = velocidad · tiempo / 2
+
+Para 1 cm de distancia (2 cm de recorrido), con v = 344,8 m/s = 0,03448 cm/µs:
+tiempo = 2 cm / 0,03448 cm/µs = 58 µs</code></pre>
+<p>Por eso cada 58 µs equivalen a 1 cm. El valor 344,8 m/s corresponde a
+aire a unos 22 °C, con la aproximación
+<code>v = 331,3 + 0,606 · T</code>.</p>
+<h3 id="43-error-por-temperatura">4.3 Error por temperatura</h3>
+<p>El código no mide la temperatura. Este es el error que resulta de
+usar siempre 58:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Temperatura</th>
+<th>µs por cm reales</th>
+<th>Error a 40 cm</th>
+<th>Error a 90 cm</th>
+<th>Error a 140 cm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 °C</td>
+<td>60,37</td>
+<td>+1,6 cm</td>
+<td>+3,7 cm</td>
+<td>+5,7 cm</td>
+</tr>
+<tr class="even">
+<td>10 °C</td>
+<td>59,28</td>
+<td>+0,9 cm</td>
+<td>+2,0 cm</td>
+<td>+3,1 cm</td>
+</tr>
+<tr class="odd">
+<td>20 °C</td>
+<td>58,24</td>
+<td>+0,2 cm</td>
+<td>+0,4 cm</td>
+<td>+0,6 cm</td>
+</tr>
+<tr class="even">
+<td>30 °C</td>
+<td>57,23</td>
+<td>−0,5 cm</td>
+<td>−1,2 cm</td>
+<td>−1,9 cm</td>
+</tr>
+<tr class="odd">
+<td>40 °C</td>
+<td>56,25</td>
+<td>−1,2 cm</td>
+<td>−2,7 cm</td>
+<td>−4,2 cm</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con altura 140 y offset 40, el recorrido útil es de 100 cm: <strong>1
+cm de error equivale a 1 punto de porcentaje</strong>.</p>
+<h3 id="44-alcance-y-límites">4.4 Alcance y límites</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Límite</th>
+<th>Valor</th>
+<th>Origen</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Distancia mínima</td>
+<td>2 cm</td>
+<td>Hoja de datos del HC-SR04</td>
+</tr>
+<tr class="even">
+<td>Distancia máxima del sensor</td>
+<td>400 cm</td>
+<td>Hoja de datos del HC-SR04</td>
+</tr>
+<tr class="odd">
+<td>Distancia máxima por software</td>
+<td>Algo menos de 517 cm</td>
+<td>30000 / 58; los 30 ms incluyen también la espera hasta que sube
+ECHO</td>
+</tr>
+<tr class="even">
+<td>Tiempo máximo bloqueado</td>
+<td>Unos 30 ms por consulta</td>
+<td><code>MEASURE_TIMEOUT_US</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>El límite por software no recorta el alcance del sensor. Si falta el
+eco o el sensor está desconectado, la función devuelve <code>NAN</code>
+a los 30 ms.</p>
+<p><strong>No hay filtro:</strong> cada consulta usa una única
+medición.</p>
+<h2 id="5-algoritmo-2-porcentaje-de-llenado">5. Algoritmo 2: porcentaje
+de llenado</h2>
+<p>Ruta <code>/nivel</code>, <code>main.cpp:239-250</code>, y función
+<code>clamp()</code>, <code>main.cpp:103-107</code>.</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4NjAgNTYwIiB3aWR0aD0iODYwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5HZW9tZXRyw61hIGRlbCB0YW5xdWU8L3RpdGxlPjxkZWZzPjxtYXJrZXIgaWQ9ImEiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjgiIG1hcmtlckhlaWdodD0iOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDBMMTAgNUwwIDEweiIgZmlsbD0iIzE3NGE3OCIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB3aWR0aD0iODYwIiBoZWlnaHQ9IjU2MCIgZmlsbD0iI2ZmZiIvPgo8cmVjdCB4PSIxNzAiIHk9IjkwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgcng9IjQiIGZpbGw9IiNmNGY2ZjgiIHN0cm9rZT0iIzQ0NCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+CjxyZWN0IHg9IjE3MiIgeT0iMzAwIiB3aWR0aD0iMjk2IiBoZWlnaHQ9IjE4OCIgcng9IjAiIGZpbGw9IiM4ZmQwZWUiIHN0cm9rZT0iIzhmZDBlZSIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjxwb2x5bGluZSBwb2ludHM9IjE3MiwzMDAgNDY4LDMwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTU2NWMwIiBzdHJva2Utd2lkdGg9IjIuNSIgICAvPgo8cG9seWxpbmUgcG9pbnRzPSIxNzIsMTkwIDQ2OCwxOTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIyIiAgIHN0cm9rZS1kYXNoYXJyYXk9IjcgNSIvPgo8dGV4dCB4PSIzOTIiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJlN2QzMiIgZm9udC1zaXplPSIxNCIgPm5pdmVsIG3DoXhpbW8gKDEwMCAlKTwvdGV4dD4KPHJlY3QgeD0iMjgwIiB5PSI2MiIgd2lkdGg9IjgwIiBoZWlnaHQ9IjI4IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzIwIiB5PSI4MSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+SEMtU1IwNDwvdGV4dD4KPHRleHQgeD0iMzIwIiB5PSI0ODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTQiID5mb25kbyAoMCAlKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDk0IDMwMCwyOTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjI5MiIgeT0iMjUwIiB0ZXh0LWFuY2hvcj0iZW5kIiBmaWxsPSIjYzYyODI4IiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0nNjAwJz5kPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSI1MTAsOTIgNTEwLDE4OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiIG1hcmtlci1zdGFydD0idXJsKCNhKSIgLz4KPHRleHQgeD0iNTIwIiB5PSIxNDUuMCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjMmU3ZDMyIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0nNjAwJz5vZmZzZXQgKDQwIGNtKTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjQwLDkyIDY0MCw0ODgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiBtYXJrZXItc3RhcnQ9InVybCgjYSkiIC8+Cjx0ZXh0IHg9IjY1MCIgeT0iMjk1LjAiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzE3NGE3OCIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9JzYwMCc+YWx0dXJhICgxNDAgY20pPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzNjAsOTAgNjYwLDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNDcwLDE5MCA1MjAsMTkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNDcwLDQ5MCA2NjAsNDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODgiIHN0cm9rZS13aWR0aD0iMSIgICBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTIwLDE5MiAxMjAsNDg4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NjYiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2EpIiAvPgo8dGV4dCB4PSIxMTAiIHk9IjM0MCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmFsdHVyYSDiiJIgb2Zmc2V0PC90ZXh0Pgo8dGV4dCB4PSIxMTAiIHk9IjM1OCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMiIgPihyZWNvcnJpZG8gw7p0aWwpPC90ZXh0Pgo8dGV4dCB4PSI0MzAiIHk9IjUzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9JzYwMCc+cG9yY2VudGFqZSA9IChhbHR1cmEg4oiSIGQpIC8gKGFsdHVyYSDiiJIgb2Zmc2V0KSDCtyAxMDAsIGxpbWl0YWRvIGEgMOKApjEwMDwvdGV4dD4KPHRleHQgeD0iNDMwIiB5PSIzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNSIgPlRvZGFzIGxhcyBkaXN0YW5jaWFzIHNlIG1pZGVuIGRlc2RlIGVsIHNlbnNvciBoYWNpYSBhYmFqbzwvdGV4dD48L3N2Zz4K" alt="Geometría del tanque" /></p>
+<h3 id="51-fórmula">5.1 Fórmula</h3>
+<pre><code>porcentaje = (altura − d) / (altura − offset) · 100
+porcentaje = clamp(porcentaje, 0, 100)</code></pre>
+<ul>
+<li><code>altura − d</code> es la altura de agua que hay ahora.</li>
+<li><code>altura − offset</code> es la altura de agua con el tanque
+lleno.</li>
+<li><code>clamp</code> limita el resultado: nunca informa menos de 0 ni
+más de 100.</li>
+</ul>
+<p>La fórmula mide <strong>altura de agua</strong>. Equivale al volumen
+solo si el tanque tiene la misma sección de abajo a arriba; en uno
+cónico es una aproximación.</p>
+<h3 id="52-ejemplos-con-altura-140-y-offset-40">5.2 Ejemplos con altura
+140 y offset 40</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Distancia medida</th>
+<th>Cuenta</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>30 cm</td>
+<td>110 % → limitado</td>
+<td>100 %</td>
+</tr>
+<tr class="even">
+<td>40 cm</td>
+<td>100 / 100</td>
+<td>100 %</td>
+</tr>
+<tr class="odd">
+<td>65 cm</td>
+<td>75 / 100</td>
+<td>75 %</td>
+</tr>
+<tr class="even">
+<td>90 cm</td>
+<td>50 / 100</td>
+<td>50 %</td>
+</tr>
+<tr class="odd">
+<td>140 cm</td>
+<td>0 / 100</td>
+<td>0 %</td>
+</tr>
+<tr class="even">
+<td>150 cm</td>
+<td>−10 % → limitado</td>
+<td>0 %</td>
+</tr>
+<tr class="odd">
+<td>Sin eco</td>
+<td>No se calcula</td>
+<td><strong>0 %, con distancia −1</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-casos-que-la-fórmula-no-protege">5.3 Casos que la fórmula no
+protege</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Caso</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>altura</code> = <code>offset</code> = 100 y d = 100</td>
+<td>0 / 0: el JSON lleva <code>nan</code>, no es válido y la página
+muestra «Error»</td>
+</tr>
+<tr class="even">
+<td><code>altura</code> = <code>offset</code> = 100 y d = 90</td>
+<td>División por cero, limitada a 100 %</td>
+</tr>
+<tr class="odd">
+<td><code>altura</code> 100 menor que <code>offset</code> 120 y d =
+110</td>
+<td>50 %, un valor sin sentido: el porcentaje <strong>sube</strong>
+cuando baja el agua</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="54-recorrido-completo-de-una-consulta">5.4 Recorrido completo de
+una consulta</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNjQwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjY0MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5Db25zdWx0YSBkZSBuaXZlbDogR0VUIC9uaXZlbDwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI3NjAiIGhlaWdodD0iNjQwIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjM4MC4wIiB5PSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+Q29uc3VsdGEgZGUgbml2ZWw6IEdFVCAvbml2ZWw8L3RleHQ+CjxyZWN0IHg9IjEzMC4wIiB5PSI1Mi4wIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkVsIG5hdmVnYWRvciBwaWRlIC9uaXZlbCAoY2FkYSAyIHMpPC90ZXh0Pgo8cmVjdCB4PSIxMTAuMCIgeT0iMTIyLjAiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDYiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIyODAiIHk9IjE1MC4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+VFJJRzogYmFqbyAyIMK1cywgYWx0byAxMCDCtXMsIGJham88L3RleHQ+CjxyZWN0IHg9IjExMC4wIiB5PSIyMDIuMCIgd2lkdGg9IjM0MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iMjMwLjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5kdXJhdGlvbiA9IHB1bHNlSW4oRUNITywgSElHSCwgMzAwMDApPC90ZXh0Pgo8cGF0aCBkPSJNMjgwIDI4MC4wTDM5NS4wIDMyMEwyODAgMzYwLjBMMTY1LjAgMzIweiIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCB4PSIyODAiIHk9IjMyNS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+wr9kdXJhdGlvbiA9PSAwPzwvdGV4dD4KPHJlY3QgeD0iNDkwLjAiIHk9IjI4OS4wIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjYyIiByeD0iNCIgZmlsbD0iI2ZkZWNlYSIgc3Ryb2tlPSIjYzYyODI4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNjAwIiB5PSIzMDguMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmRpc3QgPSBOQU48L3RleHQ+Cjx0ZXh0IHg9IjYwMCIgeT0iMzI1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5kaXN0YW5jaWFfY20gPSDiiJIxPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjM0Mi4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+cG9yY2VudGFqZSA9IDA8L3RleHQ+CjxyZWN0IHg9IjExMC4wIiB5PSIzOTcuMCIgd2lkdGg9IjM0MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNlYWYwZjYiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjI4MCIgeT0iNDI1LjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5kaXN0ID0gZHVyYXRpb24gLyA1ODwvdGV4dD4KPHJlY3QgeD0iMTEwLjAiIHk9IjQ2OS4wIiB3aWR0aD0iMzQwIiBoZWlnaHQ9IjUyIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMjgwIiB5PSI0OTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnAgPSAoYWx0dXJhIOKIkiBkaXN0KSAvIChhbHR1cmEg4oiSIG9mZnNldCkgwrcgMTAwPC90ZXh0Pgo8dGV4dCB4PSIyODAiIHk9IjUwOC41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+Y2xhbXAocCwgMCwgMTAwKTwvdGV4dD4KPHJlY3QgeD0iNzAuMCIgeT0iNTY3LjAiIHdpZHRoPSI0MjAiIGhlaWdodD0iNDYiIHJ4PSIxOCIgZmlsbD0iI2U2ZjRlYSIgc3Ryb2tlPSIjMmU3ZDMyIiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMjgwIiB5PSI1OTUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkpTT046IHsmcXVvdDtkaXN0YW5jaWFfY20mcXVvdDs6IDY1LjAwLCAmcXVvdDtwb3JjZW50YWplJnF1b3Q7OiA3NX08L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCw4OCAyODAsMTIwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCwxNjggMjgwLDIwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyODAsMjQ4IDI4MCwyNzgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzk1LDMyMCA0ODgsMzIwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjQ0MCIgeT0iMzExIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5Tw608L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCwzNjAgMjgwLDM5NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8dGV4dCB4PSIzMDAiIHk9IjM4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2IyNmEwMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9JzYwMCc+Tm88L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjI4MCw0NDMgMjgwLDQ2NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIyODAsNTIxIDI4MCw1NjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNjAwLDM1MSA2MDAsNTkwIDQ5Miw1OTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz48L3N2Zz4K" alt="Consulta de nivel" /></p>
+<p>La medición se hace dentro de la respuesta web, así que <strong>el
+sensor solo mide cuando alguien consulta</strong>. Con varios
+navegadores abiertos, cada uno dispara sus propias mediciones cada 2
+s.</p>
+<h2 id="6-algoritmo-3-configuración">6. Algoritmo 3: configuración</h2>
+<h3 id="61-formato-de-configtxt">6.1 Formato de
+<code>/config.txt</code></h3>
+<p>Una sola línea con 7 campos separados por <code>;</code>:</p>
+<pre><code>ssid;pass;altura;offset;ap_ssid;ap_pass;ap_ip</code></pre>
+<h3 id="62-lectura-maincpp163-178">6.2 Lectura
+(<code>main.cpp:163-178</code>)</h3>
+<ol type="1">
+<li><code>loadConfig()</code> lee el archivo. Si no existe, devuelve una
+línea fija escrita en el código.</li>
+<li>Busca la posición de los seis primeros <code>;</code>.</li>
+<li>Si encontró los seis (<code>sep6 &gt; 0</code>), corta la línea en 7
+partes y convierte <code>altura</code> y <code>offset</code> a
+número.</li>
+<li>Si no, conserva los valores iniciales de las variables, sin red WiFi
+configurada.</li>
+</ol>
+<h3 id="63-escritura-maincpp252-265">6.3 Escritura
+(<code>main.cpp:252-265</code>)</h3>
+<ol type="1">
+<li>La página envía los 7 campos con <code>POST /config</code>.</li>
+<li>El firmware los une con <code>;</code> y reescribe el archivo
+completo.</li>
+<li>Responde «Guardado. Reiniciando...», espera 1 s y reinicia. Los
+cambios valen desde ese arranque.</li>
+</ol>
+<p>El texto de la respuesta podría no llegar al navegador, porque la
+espera ocurre dentro de la atención del pedido. Falta comprobarlo en el
+equipo.</p>
+<p><strong>Límite del formato:</strong> un <code>;</code> dentro de un
+nombre o una clave corre todos los campos siguientes.</p>
+<h2 id="7-algoritmo-4-arranque-y-red">7. Algoritmo 4: arranque y
+red</h2>
+<h3 id="71-arranque">7.1 Arranque</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgODYwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9Ijg2MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5BcnJhbnF1ZTogc2V0dXAoKTwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI3NjAiIGhlaWdodD0iODYwIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjM4MC4wIiB5PSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+QXJyYW5xdWU6IHNldHVwKCk8L3RleHQ+CjxyZWN0IHg9IjE5MC4wIiB5PSI1Mi4wIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjMwMCIgeT0iNzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkVuY2VuZGlkbyBvIHJlaW5pY2lvPC90ZXh0Pgo8cmVjdCB4PSIxMzAuMCIgeT0iMTEyLjAiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDYiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIzMDAiIHk9IjEzMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+U2VyaWFsIGEgMTE1MjAwOyBHUElPMCBzYWxpZGEsIEdQSU8zIGVudHJhZGE8L3RleHQ+Cjx0ZXh0IHg9IjMwMCIgeT0iMTQ4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5UUklHIGVuIGJham88L3RleHQ+CjxwYXRoIGQ9Ik0zMDAgMTg3LjBMNDEwLjAgMjI1TDMwMCAyNjMuMEwxOTAuMCAyMjV6IiBmaWxsPSIjZmZmNmUwIiBzdHJva2U9IiNiMjZhMDAiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjx0ZXh0IHg9IjMwMCIgeT0iMjMwLjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID7Cv01vbnRhIExpdHRsZUZTPzwvdGV4dD4KPHJlY3QgeD0iNTEwLjAiIHk9IjE5Ni4wIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjU4IiByeD0iNCIgZmlsbD0iI2ZkZWNlYSIgc3Ryb2tlPSIjYzYyODI4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNjIwIiB5PSIyMjEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnJldHVybjogbm8gaGF5IFdpRmk8L3RleHQ+Cjx0ZXh0IHg9IjYyMCIgeT0iMjM4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5uaSBww6FnaW5hIHdlYjwvdGV4dD4KPHJlY3QgeD0iMTIwLjAiIHk9IjMwMi4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSIzMjEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmxvYWRDb25maWcoKTogbGVlIC9jb25maWcudHh0PC90ZXh0Pgo8dGV4dCB4PSIzMDAiIHk9IjMzOC41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+KHNpIG5vIGV4aXN0ZSwgdXNhIHZhbG9yZXMgZmlqb3MpPC90ZXh0Pgo8cGF0aCBkPSJNMzAwIDM3NS4wTDQxNS4wIDQxNUwzMDAgNDU1LjBMMTg1LjAgNDE1eiIgZmlsbD0iI2ZmZjZlMCIgc3Ryb2tlPSIjYjI2YTAwIiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCB4PSIzMDAiIHk9IjQxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+wr9IYXkgNyBjYW1wb3M/PC90ZXh0Pgo8dGV4dCB4PSIzMDAiIHk9IjQyOC41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+KHNlcDYgJmd0OyAwKTwvdGV4dD4KPHJlY3QgeD0iNTEwLjAiIHk9IjM5Mi4wIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iNjIwIiB5PSI0MTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPlF1ZWRhbiBsb3MgdmFsb3JlczwvdGV4dD4KPHRleHQgeD0iNjIwIiB5PSI0MjguNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPnBvciBvbWlzacOzbjwvdGV4dD4KPHJlY3QgeD0iMTIwLjAiIHk9IjQ5Mi4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSI1MTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPldpRmkubW9kZShBUCArIFNUQSk8L3RleHQ+Cjx0ZXh0IHg9IjMwMCIgeT0iNTI4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5jb25lY3RhIGEgbGEgcmVkOiBoYXN0YSA0NiDDlyAyMDAgbXMgPSA5LDIgczwvdGV4dD4KPHJlY3QgeD0iMTIwLjAiIHk9IjU4Mi4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSI2MDEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPkNyZWEgbGEgcmVkIHByb3BpYSAoQVApIGNvbiBhcF9pcCAvMjQ8L3RleHQ+Cjx0ZXh0IHg9IjMwMCIgeT0iNjE4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID4oc2lndWUgYXVucXVlIGxhIHJlZCBXaUZpIGZhbGxlKTwvdGV4dD4KPHJlY3QgeD0iMTIwLjAiIHk9IjY3MC4wIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjQwIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSI2OTUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPm1ETlM6IHRhbnF1ZS1zZWd1bmRhcmlvLmxvY2FsPC90ZXh0Pgo8cmVjdCB4PSIxMjAuMCIgeT0iNzQ1LjAiIHdpZHRoPSIzNjAiIGhlaWdodD0iNDAiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIzMDAiIHk9Ijc3MC4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+UmVnaXN0cmEgbGFzIHJ1dGFzIHkgc2VydmVyLmJlZ2luKCk8L3RleHQ+CjxyZWN0IHg9IjI0MC4wIiB5PSI4MTMuMCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIzNCIgcng9IjE4IiBmaWxsPSIjZTZmNGVhIiBzdHJva2U9IiMyZTdkMzIiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSIzMDAiIHk9IjgzNS4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+bG9vcCgpPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsODggMzAwLDExMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsMTU4IDMwMCwxODUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iNDEwLDIyNSA1MDgsMjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjQ1NSIgeT0iMjE2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5ObzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDI2MyAzMDAsMzAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMxOCIgeT0iMjg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5Tw608L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjMwMCwzNDggMzAwLDM3MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSI0MTUsNDE1IDUwOCw0MTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNDU1IiB5PSI0MDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPk5vPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsNDU1IDMwMCw0OTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iMzE4IiB5PSI0NzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPlPDrTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjIwLDQzOCA2MjAsNTE1IDQ4Miw1MTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDUzOCAzMDAsNTgwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjMwMCw2MjggMzAwLDY2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsNzEwIDMwMCw3NDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDc4NSAzMDAsODExIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+PC9zdmc+Cg==" alt="Arranque" /></p>
+<p>El ESP-01 trabaja como <strong>cliente y punto de acceso a la
+vez</strong> (<code>WIFI_AP_STA</code>). Si la WiFi de la casa falla, la
+red propia se crea igual, y así se puede corregir la configuración.</p>
+<h3 id="72-espera-de-conexión-connectionwifi-maincpp109-127">7.2 Espera
+de conexión (<code>connectionWiFi()</code>,
+<code>main.cpp:109-127</code>)</h3>
+<p>El contador empieza en 50, baja de a uno cada 200 ms y corta cuando
+es menor que 5. Son 46 vueltas: <strong>9,2 s como máximo</strong>, no
+los 10 s que sugiere la constante.</p>
+<h3 id="73-ciclo-principal">7.3 Ciclo principal</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNTYwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjx0aXRsZT5DaWNsbyBwcmluY2lwYWw6IGxvb3AoKTwvdGl0bGU+PGRlZnM+PG1hcmtlciBpZD0iYSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iOCIgbWFya2VySGVpZ2h0PSI4IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTB6IiBmaWxsPSIjMTc0YTc4Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI3NjAiIGhlaWdodD0iNTYwIiBmaWxsPSIjZmZmIi8+Cjx0ZXh0IHg9IjM4MC4wIiB5PSIyOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9JzYwMCc+Q2ljbG8gcHJpbmNpcGFsOiBsb29wKCk8L3RleHQ+CjxyZWN0IHg9IjI0MC4wIiB5PSI1My4wIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjM0IiByeD0iMTgiIGZpbGw9IiNlNmY0ZWEiIHN0cm9rZT0iIzJlN2QzMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjMwMCIgeT0iNzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmxvb3AoKTwvdGV4dD4KPHJlY3QgeD0iMTcwLjAiIHk9IjExMC4wIiB3aWR0aD0iMjYwIiBoZWlnaHQ9IjQwIiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSIxMzUuMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPk1ETlMudXBkYXRlKCk7IGNvdW50X3ByaW50Kys8L3RleHQ+CjxwYXRoIGQ9Ik0zMDAgMTc4LjBMNDI1LjAgMjIwTDMwMCAyNjIuMEwxNzUuMCAyMjB6IiBmaWxsPSIjZmZmNmUwIiBzdHJva2U9IiNiMjZhMDAiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjx0ZXh0IHg9IjMwMCIgeT0iMjE2LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID7Cv2NvdW50X3ByaW50ID09PC90ZXh0Pgo8dGV4dCB4PSIzMDAiIHk9IjIzMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+NSAwMDAgMDAwPzwvdGV4dD4KPHJlY3QgeD0iMTQwLjAiIHk9IjI5Ny4wIiB3aWR0aD0iMzIwIiBoZWlnaHQ9IjQ2IiByeD0iNCIgZmlsbD0iI2VhZjBmNiIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjEuOCIgLz4KPHRleHQgeD0iMzAwIiB5PSIzMTYuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmNvdW50X3ByaW50ID0gMDsgcmVpbmljaWEgbUROUzwvdGV4dD4KPHRleHQgeD0iMzAwIiB5PSIzMzMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWExYSIgZm9udC1zaXplPSIxMyIgPmluZm9ybWEgZXN0YWNpb25lcyBkZWwgQVA8L3RleHQ+CjxwYXRoIGQ9Ik0zMDAgMzc1LjBMNDE1LjAgNDE1TDMwMCA0NTUuMEwxODUuMCA0MTV6IiBmaWxsPSIjZmZmNmUwIiBzdHJva2U9IiNiMjZhMDAiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjx0ZXh0IHg9IjMwMCIgeT0iNDIwLjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID7Cv0NvbmVjdGFkbyBhIFdpRmk/PC90ZXh0Pgo8cmVjdCB4PSI1MTAuMCIgeT0iMzkyLjAiIHdpZHRoPSIyMjAiIGhlaWdodD0iNDYiIHJ4PSI0IiBmaWxsPSIjZWFmMGY2IiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMS44IiAvPgo8dGV4dCB4PSI2MjAiIHk9IjQyMC4wIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+SW1wcmltZSBTU0lELCBJUCB5IFJTU0k8L3RleHQ+CjxyZWN0IHg9IjEyMC4wIiB5PSI0OTIuMCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSI0NiIgcng9IjQiIGZpbGw9IiNmZGVjZWEiIHN0cm9rZT0iI2M2MjgyOCIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+Cjx0ZXh0IHg9IjMwMCIgeT0iNTExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYTFhMWEiIGZvbnQtc2l6ZT0iMTMiID5XaUZpLnJlY29ubmVjdCgpIHkgZXNwZXJhIGhhc3RhIDksMiBzPC90ZXh0Pgo8dGV4dCB4PSIzMDAiIHk9IjUyOC41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWExYTFhIiBmb250LXNpemU9IjEzIiA+KGxvb3AgcXVlZGEgZGV0ZW5pZG8pPC90ZXh0Pgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsODcgMzAwLDEwOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSIzMDAsMTUwIDMwMCwxNzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHBvbHlsaW5lIHBvaW50cz0iMTc1LDIyMCA2MCwyMjAgNjAsNzAgMjM4LDcwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjEyMCIgeT0iMjExIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5ObzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDI2MiAzMDAsMjk1IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMxOCIgeT0iMjg0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5Tw608L3RleHQ+Cjxwb2x5bGluZSBwb2ludHM9IjMwMCwzNDMgMzAwLDM3MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTc0YTc4IiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYSkiICAvPgo8cG9seWxpbmUgcG9pbnRzPSI0MTUsNDE1IDUwOCw0MTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE3NGE3OCIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2EpIiAgLz4KPHRleHQgeD0iNDU1IiB5PSI0MDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiMjZhMDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSc2MDAnPlPDrTwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iMzAwLDQ1NSAzMDAsNDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjx0ZXh0IHg9IjMyMCIgeT0iNDc4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYjI2YTAwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0nNjAwJz5ObzwvdGV4dD4KPHBvbHlsaW5lIHBvaW50cz0iNjIwLDM5MiA2MjAsNzAgMzYyLDcwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+Cjxwb2x5bGluZSBwb2ludHM9IjQ4MCw1MTUgNzQwLDUxNSA3NDAsNTAgMzAwLDUwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNzRhNzgiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhKSIgIC8+PC9zdmc+Cg==" alt="Ciclo principal" /></p>
+<p>En cada vuelta atiende mDNS. Cada 5 000 000 de vueltas vuelve a
+iniciar mDNS y, si se perdió la WiFi, intenta reconectar. Ese intervalo
+no es un tiempo fijo:</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Si una vuelta tarda</th>
+<th>El control ocurre cada</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10 µs</td>
+<td>50 s</td>
+</tr>
+<tr class="even">
+<td>50 µs</td>
+<td>4 min 10 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los tiempos por vuelta son ejemplos; el real no se midió.</p>
+<h2 id="8-rutas-web-y-carga-del-programa">8. Rutas web y carga del
+programa</h2>
+<h3 id="81-rutas">8.1 Rutas</h3>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Método y ruta</th>
+<th>Qué devuelve</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GET /</code> y <code>GET /index</code></td>
+<td>Página de nivel (<code>index.html</code>)</td>
+</tr>
+<tr class="even">
+<td><code>GET /nivel</code></td>
+<td>JSON con la medición del momento</td>
+</tr>
+<tr class="odd">
+<td><code>GET /config</code></td>
+<td>Página de configuración (<code>config.html</code>)</td>
+</tr>
+<tr class="even">
+<td><code>GET /config.json</code></td>
+<td>JSON con los 7 parámetros, <strong>incluidas las
+claves</strong></td>
+</tr>
+<tr class="odd">
+<td><code>POST /config</code></td>
+<td>Guarda los 7 parámetros y reinicia</td>
+</tr>
+<tr class="even">
+<td>Cualquier otra</td>
+<td>Error 404</td>
+</tr>
+</tbody>
+</table></div>
+<pre class="json"><code>{&quot;distancia_cm&quot;:65.00,&quot;porcentaje&quot;:75}</code></pre>
+<p>La página de nivel consulta <code>/nivel</code> cada 2 s y mueve la
+altura del agua dibujada según <code>porcentaje</code>.</p>
+<h3 id="82-carga-en-el-esp-01">8.2 Carga en el ESP-01</h3>
+<ol type="1">
+<li>Desconectar ECHO de RX: el sensor y el programador usan el mismo
+pin.</li>
+<li>Unir GPIO0 a GND (jumper de programación) y reiniciar.</li>
+<li>Cargar el programa: <code>pio run -t upload</code>.</li>
+<li>Reiniciar otra vez en modo programación y cargar los archivos web:
+<code>pio run -t uploadfs</code>.</li>
+<li>Quitar el jumper, reconectar ECHO y reiniciar.</li>
+</ol>
+<p><code>uploadfs</code> reemplaza toda la memoria de archivos:
+<strong>la configuración guardada en el equipo vuelve a la de
+<code>data/config.txt</code></strong>. Para actualizar solo el programa
+alcanza con los pasos 1, 2, 3 y 5.</p>
+<h2 id="9-qué-hay-que-simular-en-coppeliasim">9. Qué hay que simular en
+CoppeliaSim</h2>
+<p>La página usa solo direcciones relativas (<code>/nivel</code>,
+<code>/config.json</code>, <code>/config</code>). Entonces puede
+funcionar <strong>sin cambios</strong> si un pequeño servidor en la PC
+entrega los mismos archivos de <code>data/</code> y responde las mismas
+rutas. Ese servidor reemplaza al ESP-01 y pide la distancia al sensor
+virtual de la escena.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Elemento real</th>
+<th>Equivalente en la simulación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HC-SR04</td>
+<td>Sensor de proximidad de la escena, de 2 a 400 cm</td>
+</tr>
+<tr class="even">
+<td>Agua</td>
+<td>Un cuerpo cuya altura se pueda cambiar</td>
+</tr>
+<tr class="odd">
+<td><code>measureDistanceCm()</code></td>
+<td>Distancia leída, redondeada a pasos de 1/58 cm; sin detección →
+<code>NAN</code></td>
+</tr>
+<tr class="even">
+<td>Fórmula y <code>clamp()</code></td>
+<td>Los mismos de la §5</td>
+</tr>
+<tr class="odd">
+<td><code>/config.txt</code></td>
+<td>Un archivo con el mismo formato, sin claves reales</td>
+</tr>
+<tr class="even">
+<td>Reinicio</td>
+<td>Volver a leer la configuración</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-fuentes">10. Fuentes</h2>
+<ul>
+<li><a href="https://web.eece.maine.edu/%7Ezhu/book/lab/HC-SR04%20User%20Manual.pdf">Manual
+del HC-SR04</a>: alimentación, alcance, pulso de 10 µs y división por
+58.</li>
+<li>Código de <code>pulseIn()</code> del <a href="https://github.com/esp8266/Arduino/blob/3.1.2/cores/esp8266/core_esp8266_wiring_pulse.cpp">núcleo
+Arduino para ESP8266 3.1.2</a>: el límite de tiempo cubre la espera y el
+pulso.</li>
+</ul>
+</body></html>

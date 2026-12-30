@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI,Arial,sans-serif" font-size="14" xmlns:c2pa="http://c2pa.org/manifest"><title>Ubicación de los pines de cada módulo</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#174a78"/></marker></defs><rect width="1200" height="640" fill="#fff"/>
+<text x="600" y="30" text-anchor="middle" fill="#1a1a1a" font-size="20" font-weight='600'>Dónde está cada pin</text>
+<text x="150" y="66" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>ESP-01, de frente</text>
+<text x="150" y="86" text-anchor="middle" fill="#555" font-size="12" >se ven los integrados y la antena</text>
+<rect x="30" y="100" width="240" height="370" rx="6" fill="#222" stroke="#000" stroke-width="1.8" />
+<polyline points="60,170 60,120 78,120 78,170 96,170 96,120 114,120 114,170 132,170 132,120 150,120 150,170 168,170 168,120 186,120 186,170 204,170 204,120 222,120 222,170 240,170" fill="none" stroke="#9fc5a0" stroke-width="4"   />
+<text x="150" y="195" text-anchor="middle" fill="#9fc5a0" font-size="12" >antena</text>
+<rect x="90" y="215" width="60" height="60" rx="4" fill="#444" stroke="#777" stroke-width="1.8" />
+<rect x="175" y="215" width="55" height="75" rx="4" fill="#444" stroke="#777" stroke-width="1.8" />
+<circle cx="66" cy="360" r="9" fill="#fff"/>
+<text x="66" y="344" text-anchor="middle" fill="#fff" font-size="14" font-weight='600'>GND</text>
+<circle cx="122" cy="360" r="9" fill="#8a8a8a"/>
+<text x="122" y="344" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>IO2</text>
+<circle cx="178" cy="360" r="9" fill="#64b5f6"/>
+<text x="178" y="344" text-anchor="middle" fill="#64b5f6" font-size="14" font-weight='600'>IO0</text>
+<circle cx="234" cy="360" r="9" fill="#81c784"/>
+<text x="234" y="344" text-anchor="middle" fill="#81c784" font-size="14" font-weight='600'>RX</text>
+<circle cx="66" cy="422" r="9" fill="#8a8a8a"/>
+<text x="66" y="406" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>TX</text>
+<circle cx="122" cy="422" r="9" fill="#e07b00"/>
+<text x="122" y="406" text-anchor="middle" fill="#e07b00" font-size="14" font-weight='600'>EN</text>
+<circle cx="178" cy="422" r="9" fill="#8a8a8a"/>
+<text x="178" y="406" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>RST</text>
+<circle cx="234" cy="422" r="9" fill="#e07b00"/>
+<text x="234" y="406" text-anchor="middle" fill="#e07b00" font-size="14" font-weight='600'>3V3</text>
+<rect x="42" y="386" width="48" height="50" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="150" y="462" text-anchor="middle" fill="#aaa" font-size="12" >borde de la placa</text>
+<text x="430" y="66" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>ESP-01, de atrás</text>
+<text x="430" y="86" text-anchor="middle" fill="#555" font-size="12" >se ven los pines y sus nombres</text>
+<rect x="310" y="100" width="240" height="370" rx="6" fill="#222" stroke="#000" stroke-width="1.8" />
+<text x="430" y="140" text-anchor="middle" fill="#9fc5a0" font-size="12" >(lado de la antena)</text>
+<circle cx="346" cy="360" r="9" fill="#81c784"/>
+<text x="346" y="344" text-anchor="middle" fill="#81c784" font-size="14" font-weight='600'>RX</text>
+<circle cx="402" cy="360" r="9" fill="#64b5f6"/>
+<text x="402" y="344" text-anchor="middle" fill="#64b5f6" font-size="14" font-weight='600'>IO0</text>
+<circle cx="458" cy="360" r="9" fill="#8a8a8a"/>
+<text x="458" y="344" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>IO2</text>
+<circle cx="514" cy="360" r="9" fill="#fff"/>
+<text x="514" y="344" text-anchor="middle" fill="#fff" font-size="14" font-weight='600'>GND</text>
+<circle cx="346" cy="422" r="9" fill="#e07b00"/>
+<text x="346" y="406" text-anchor="middle" fill="#e07b00" font-size="14" font-weight='600'>3V3</text>
+<circle cx="402" cy="422" r="9" fill="#8a8a8a"/>
+<text x="402" y="406" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>RST</text>
+<circle cx="458" cy="422" r="9" fill="#e07b00"/>
+<text x="458" y="406" text-anchor="middle" fill="#e07b00" font-size="14" font-weight='600'>EN</text>
+<circle cx="514" cy="422" r="9" fill="#8a8a8a"/>
+<text x="514" y="406" text-anchor="middle" fill="#8a8a8a" font-size="14" font-weight='600'>TX</text>
+<text x="430" y="462" text-anchor="middle" fill="#aaa" font-size="12" >borde de la placa</text>
+<text x="290" y="496" text-anchor="middle" fill="#1a1a1a" font-size="13" >Al darlo vuelta, izquierda y derecha se invierten.</text>
+<text x="290" y="516" text-anchor="middle" fill="#c62828" font-size="13" font-weight='600'>RX y 3V3 están en la misma punta: 3V3 en el borde, RX hacia adentro.</text>
+<text x="735.0" y="79" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>Regulador HW-764</text>
+<text x="735.0" y="97" text-anchor="middle" fill="#555" font-size="12" >cara de los capacitores, pines abajo</text>
+<rect x="620" y="105" width="230" height="110" rx="4" fill="#eaf0f6" stroke="#174a78" stroke-width="1.8" />
+<text x="658.3333333333334" y="205" text-anchor="middle" fill="#c62828" font-size="14" font-weight='600'>VIN</text>
+<polyline points="658.3333333333334,215 658.3333333333334,241" fill="none" stroke="#c62828" stroke-width="4"   />
+<text x="735.0" y="205" text-anchor="middle" fill="#e07b00" font-size="14" font-weight='600'>OUT</text>
+<polyline points="735.0,215 735.0,241" fill="none" stroke="#e07b00" stroke-width="4"   />
+<text x="811.6666666666666" y="205" text-anchor="middle" fill="#222" font-size="14" font-weight='600'>GND</text>
+<polyline points="811.6666666666666,215 811.6666666666666,241" fill="none" stroke="#222" stroke-width="4"   />
+<text x="1035.0" y="79" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>Sensor HC-SR04</text>
+<text x="1035.0" y="97" text-anchor="middle" fill="#555" font-size="12" >de frente, pines abajo</text>
+<rect x="900" y="105" width="270" height="110" rx="4" fill="#eaf0f6" stroke="#174a78" stroke-width="1.8" />
+<text x="933.75" y="205" text-anchor="middle" fill="#c62828" font-size="14" font-weight='600'>Vcc</text>
+<polyline points="933.75,215 933.75,241" fill="none" stroke="#c62828" stroke-width="4"   />
+<text x="1001.25" y="205" text-anchor="middle" fill="#1565c0" font-size="14" font-weight='600'>Trig</text>
+<polyline points="1001.25,215 1001.25,241" fill="none" stroke="#1565c0" stroke-width="4"   />
+<text x="1068.75" y="205" text-anchor="middle" fill="#2e7d32" font-size="14" font-weight='600'>Echo</text>
+<polyline points="1068.75,215 1068.75,241" fill="none" stroke="#2e7d32" stroke-width="4"   />
+<text x="1136.25" y="205" text-anchor="middle" fill="#222" font-size="14" font-weight='600'>Gnd</text>
+<polyline points="1136.25,215 1136.25,241" fill="none" stroke="#222" stroke-width="4"   />
+<circle cx="955" cy="146" r="32" fill="#ccd6df" stroke="#174a78"/>
+<circle cx="1115" cy="146" r="32" fill="#ccd6df" stroke="#174a78"/>
+<text x="890" y="290" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>Divisor de ECHO, como se arma</text>
+<text x="625" y="352" text-anchor="start" fill="#2e7d32" font-size="14" font-weight='600'>Echo</text>
+<polyline points="665,347 730,347" fill="none" stroke="#2e7d32" stroke-width="3"   />
+<rect x="730" y="331" width="130" height="32" rx="8" fill="#e8d3a8" stroke="#8a6d3b" stroke-width="1.8" />
+<rect x="752" y="332" width="10" height="30" fill="#c62828"/>
+<rect x="774" y="332" width="10" height="30" fill="#7b1fa2"/>
+<rect x="796" y="332" width="10" height="30" fill="#c62828"/>
+<rect x="830" y="332" width="10" height="30" fill="#c9a227"/>
+<text x="795" y="383" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>R1  2,7 kΩ</text>
+<polyline points="860,347 960,347" fill="none" stroke="#2e7d32" stroke-width="3"   />
+<circle cx="910" cy="347" r="4.5" fill="#2e7d32"/>
+<polyline points="910,347 910,430" fill="none" stroke="#1565c0" stroke-width="3"   />
+<text x="910" y="450" text-anchor="middle" fill="#1565c0" font-size="14" font-weight='600'>a RX del ESP-01</text>
+<rect x="960" y="331" width="130" height="32" rx="8" fill="#e8d3a8" stroke="#8a6d3b" stroke-width="1.8" />
+<rect x="982" y="332" width="10" height="30" fill="#f2c200"/>
+<rect x="1004" y="332" width="10" height="30" fill="#7b1fa2"/>
+<rect x="1026" y="332" width="10" height="30" fill="#c62828"/>
+<rect x="1060" y="332" width="10" height="30" fill="#c9a227"/>
+<text x="1025" y="383" text-anchor="middle" fill="#1a1a1a" font-size="14" font-weight='600'>R2  4,7 kΩ</text>
+<polyline points="1090,347 1130,347" fill="none" stroke="#222" stroke-width="3"   />
+<text x="1137" y="352" text-anchor="start" fill="#1a1a1a" font-size="14" font-weight='600'>GND</text>
+<text x="890" y="496" text-anchor="middle" fill="#1a1a1a" font-size="13" >La unión de las dos resistencias va a RX. Si se invierten,</text>
+<text x="890" y="516" text-anchor="middle" fill="#1a1a1a" font-size="13" >a RX llegan solo 1,82 V y el eco no se detecta.</text>
+<rect x="30" y="545" width="1140" height="75" rx="4" fill="#fff6e0" stroke="#b26a00" stroke-width="1.8" />
+<text x="48" y="572" text-anchor="start" fill="#1a1a1a" font-size="14" font-weight='600'>Antes de poner el ESP-01 en su zócalo:</text>
+<text x="48" y="598" text-anchor="start" fill="#1a1a1a" font-size="13" >con el equipo alimentado, medir entre los contactos 3V3 y GND del zócalo. Tiene que haber entre 3,2 y 3,4 V. Si no, no colocarlo.</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2MzRjMTFkZC1lZGU5LTQwNzQtOGVhZS02MDU3NTljNjc1YjAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGgCR+xOv8ZRF6pr8dG3SfQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkZDhkOTUzMC03MDQ1LTQ4NGMtOGNkZi01Nzg3M2NjZmZmNGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo1/1dcMvMDbGJtnqw/0FM8gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggQFbWT6Xb2wbXgR1jmP45A924kIeUphyA0fvaB9n8PZCkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO5qrTrmwOxeDAeI7+toQpgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIC0SVm8sOUudHLexxLyo/zn1CKqGMnS0B4N/Qt1jR2WcZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSV1Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjYzNGMxMWRkLWVkZTktNDA3NC04ZWFlLTYwNTc1OWM2NzViMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmQzZDQ0MThhLWU2MTYtNDUwZS1hMzU0LTY3M2M3ZTNlNDU0OXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBAVtZPpdvbBteBHWOY/jkD3biQh5SmHIDR+9oH2fw9kKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg1zdYG8rYildDOLgzasHfE97kCcuPi9FPwyQCJPEd/qWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg29z1wdqTyNVkWkPgOv2R6d6mdEZ1KKrKHLfxlATNhVN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQInfqREw6lwwi9gijb9fkIJZc8oVPOhZJhzDYJ4d5Nz/c1KM0RpNItlfwA0GlcXShfrKkrunD7iLVHydunfC2S0=</c2pa:manifest></metadata></svg>
