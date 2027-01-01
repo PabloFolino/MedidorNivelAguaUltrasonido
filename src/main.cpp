@@ -1,14 +1,15 @@
 /*=============================================================================
  * Medidor de nivel de agua por ultrasonido
  * Autor: Pablo Daniel Folino  <pfolino@gmail.com>
- * Versión: 2.4 (28/12/2026)
+ * Versión: 2.6 (30/12/2026)
  *=============================================================================
- * ESP-01 de 1 MB con un sensor HC-SR04:
+ * ESP-01 de 1 MB con un sensor HC-SR04 o JSN-SR04T, que se elige en la
+ * configuración y se conecta igual:
  *   TRIG a GPIO0
  *   ECHO a GPIO3 (RX), con divisor resistivo porque el sensor trabaja con 5 V
  *
  * Cada módulo está en su archivo:
- *   logica.h        cálculos puros (mediana, porcentaje, validaciones)
+ *   logica.h        cálculos puros (mediana, porcentaje, validaciones) y tipos de sensor
  *   configuracion   parámetros del equipo, en /configuracion.json
  *   sensor          medición: mediana de 5 lecturas
  *   red             red propia y conexión a una de las dos WiFi de la casa

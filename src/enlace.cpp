@@ -13,7 +13,7 @@ static const uint16_t PUERTO = 4210;
 static const uint32_t PERIODO_MS = 5000;     // entre envíos
 static const uint32_t VIGENCIA_MS = 30000;   // sin mensajes por más tiempo: enlace caído
 static const size_t LARGO_MAXIMO = 400;
-static const char ARCHIVO[] = "/otro.json";   // nombre y capacidad, para cuando el otro no responde
+static const char ARCHIVO[] = "/otro.json";   // nombre y capacidades, para cuando el otro no responde
 
 static WiFiUDP udp;
 static bool abierto = false;
@@ -23,7 +23,7 @@ static bool hayOtro = false;             // hay datos de otro medidor, aunque se
 static bool recibioAlguno = false;       // desde que se encendió
 static uint32_t recibido = 0;
 static String otroNombre, otroEstado;
-static float otroDistancia = NAN, otroPorcentaje = NAN, otroCapacidad = 0;
+static float otroDistancia = NAN, otroPorcentaje = NAN, otroCapacidad = 0, otroTotal = 0;
 static uint8_t otroValidas = 0;
 static bool datosPorGuardar = false;
 
@@ -47,9 +47,10 @@ static bool guardarOtro(const JsonDocument &doc, uint32_t ahora) {
   const char *nombre = doc["nombre"] | "";
   const char *estado = doc["estado"] | "";
   float capacidad = doc["capacidad_litros"] | NAN;
+  float total = doc["capacidad_total_litros"] | capacidad;   // la 2.5 no lo manda
   bool ok = strcmp(estado, "ok") == 0;
   if (!ok && strcmp(estado, "sin_lectura") != 0 && strcmp(estado, "iniciando") != 0) return false;
-  if (nombre[0] == 0 || strlen(nombre) > 40 || !enRango(capacidad, 0, 1000000)) return false;
+  if (nombre[0] == 0 || strlen(nombre) > 40 || !enRango(capacidad, 0, 1000000) || !enRango(total, 0, 1000000)) return false;
 
   float distancia = NAN, porcentaje = NAN;
   if (ok) {
@@ -57,10 +58,11 @@ static bool guardarOtro(const JsonDocument &doc, uint32_t ahora) {
     porcentaje = doc["porcentaje_exacto"] | (doc["porcentaje"] | NAN);
     if (!enRango(distancia, 0, 400) || !enRango(porcentaje, 0, 100)) return false;
   }
-  if (otroNombre != nombre || otroCapacidad != capacidad) datosPorGuardar = true;
+  if (otroNombre != nombre || otroCapacidad != capacidad || otroTotal != total) datosPorGuardar = true;
   otroNombre = nombre;
   otroEstado = estado;
   otroCapacidad = capacidad;
+  otroTotal = total;
   otroDistancia = distancia;
   otroPorcentaje = porcentaje;
   otroValidas = doc["lecturas_validas"] | 0;
@@ -106,9 +108,11 @@ void enlaceIniciar() {
   f.close();
   const char *nombre = doc["nombre"] | "";
   float capacidad = doc["capacidad_litros"] | NAN;
-  if (e || nombre[0] == 0 || !enRango(capacidad, 0, 1000000)) return;
+  float total = doc["capacidad_total_litros"] | capacidad;
+  if (e || nombre[0] == 0 || !enRango(capacidad, 0, 1000000) || !enRango(total, 0, 1000000)) return;
   otroNombre = nombre;
   otroCapacidad = capacidad;
+  otroTotal = total;
   otroEstado = "iniciando";
   hayOtro = true;
 }
@@ -120,6 +124,7 @@ void enlaceGuardarDatos() {
     JsonDocument doc;
     doc["nombre"] = otroNombre;
     doc["capacidad_litros"] = otroCapacidad;
+    doc["capacidad_total_litros"] = otroTotal;
     File f = LittleFS.open(ARCHIVO, "w");
     if (f) serializeJson(doc, f);
     f.close();
@@ -149,7 +154,7 @@ void enlaceOtroAJson(JsonObject o, uint32_t ahora) {
   o["vigente"] = enlaceOtroVigente(ahora);
   if (recibioAlguno) o["hace_s"] = (ahora - recibido) / 1000;
   else o["hace_s"] = nullptr;            // ningún mensaje desde que se encendió
-  medicionAJson(o, otroEstado.c_str(), otroDistancia, otroPorcentaje, otroValidas, otroNombre, otroCapacidad);
+  medicionAJson(o, otroEstado.c_str(), otroDistancia, otroPorcentaje, otroValidas, otroNombre, otroCapacidad, otroTotal);
 }
 
 bool enlaceOtroMedicion(uint32_t ahora, float &cm, float &porcentaje) {

@@ -1,9 +1,10 @@
-// HC-SR04: rondas de 5 lecturas y mediana.
+// HC-SR04 o JSN-SR04T: rondas de 5 lecturas y mediana.
+// Lo que cambia entre los dos está en SENSORES, en logica.h.
 #pragma once
 #include <Arduino.h>
 
 #define TRIG_PIN 0   // GPIO0
-#define ECHO_PIN 3   // GPIO3 (RX), con divisor resistivo: el HC-SR04 trabaja con 5 V
+#define ECHO_PIN 3   // GPIO3 (RX), con divisor resistivo: los dos sensores trabajan con 5 V
 
 struct Medicion {
   bool hayRonda = false;     // ya terminó al menos una ronda

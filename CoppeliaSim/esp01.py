@@ -1,4 +1,4 @@
-"""Réplica en Python de la versión 2.4 del programa del ESP-01 (carpeta src/).
+"""Réplica en Python de la versión 2.6 del programa del ESP-01 (carpeta src/).
 
 Sigue a cada módulo: logica.h, configuracion, sensor, red, enlace, reloj,
 historial y web. La WiFi y los servidores de hora se simulan; el resto hace lo
@@ -14,7 +14,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-VERSION = "2.4"
+VERSION = "2.6"
 SEGUNDOS_ARRANQUE = 3.0        # valor elegido: apagado durante el reinicio
 
 NAN = math.nan
@@ -46,11 +46,22 @@ NIVEL_HORA_CONFIRMADA, NIVEL_ARRANQUE = 0x4000, 0x8000
 REGISTRO = struct.Struct("<IHH")
 
 
-def pulso_a_cm(us):
+@dataclass(frozen=True)
+class TipoSensor:
+    """Lo que cambia de un sensor a otro. El pulso de TRIG no se simula."""
+    minimo_cm: float
+    entre_lecturas_s: float
+
+
+SENSORES = {"HC-SR04": TipoSensor(DISTANCIA_MIN_CM, 0.060),
+            "JSN-SR04T": TipoSensor(25.0, 0.100)}
+
+
+def pulso_a_cm(us, minimo_cm):
     if us == 0:
         return NAN
     cm = f32(us / US_POR_CM)
-    return cm if DISTANCIA_MIN_CM <= cm <= DISTANCIA_MAX_CM else NAN
+    return cm if minimo_cm <= cm <= DISTANCIA_MAX_CM else NAN
 
 
 def mediana_valida(lecturas, minimo):
@@ -64,8 +75,8 @@ def mediana_valida(lecturas, minimo):
     return f32(f32(orden[c // 2 - 1] + orden[c // 2]) / 2), c
 
 
-def medidas_validas(altura, offset):
-    return (offset >= DISTANCIA_MIN_CM and altura <= DISTANCIA_MAX_CM
+def medidas_validas(altura, offset, minimo_cm=DISTANCIA_MIN_CM):
+    return (offset >= minimo_cm and altura <= DISTANCIA_MAX_CM
             and altura >= f32(offset + 1))
 
 
@@ -108,8 +119,8 @@ def nombre_de_red_valido(texto, maximo, puntos):
 # -------------------------------------------------------------- configuracion
 MAX_SERVIDORES = 6
 CLAVE_AP_INICIAL = "cambiar-1234"
-CAMPOS = ("nombre", "litros", "altura", "offset", "host", "ssid", "ssid2",
-          "pass", "enlace", "ap_ssid", "ap_pass", "ap_ip", "intervalo_min",
+CAMPOS = ("nombre", "litros_total", "litros", "altura", "offset", "sensor", "host", "ssid",
+          "ssid2", "pass", "enlace", "ap_ssid", "ap_pass", "ap_ip", "intervalo_min",
           "servidores_hora")
 SIN_CLAVES = [c for c in CAMPOS if c not in ("pass", "ap_pass")]
 
@@ -117,9 +128,11 @@ SIN_CLAVES = [c for c in CAMPOS if c not in ("pass", "ap_pass")]
 @dataclass
 class Configuracion:
     nombre: str = "Tanque sin configurar"
-    litros: float = 1000.0
+    litros_total: float = 1000.0
+    litros: float = 1000.0         # efectivos: los del 100 %
     altura: float = 140.0
     offset: float = 40.0
+    sensor: str = "HC-SR04"
     host: str = "medidor-nivel"
     ssid: str = ""
     ssid2: str = ""                # segunda red, opcional
@@ -128,7 +141,7 @@ class Configuracion:
     ap_ssid: str = "MedidorNivel"
     ap_pass: str = CLAVE_AP_INICIAL
     ap_ip: str = "192.168.6.1"
-    intervalo_min: int = 60
+    intervalo_min: int = 90
     servidores_hora: list = field(default_factory=lambda: [
         "ar.pool.ntp.org", "time.google.com", "time.cloudflare.com",
         "pool.ntp.org"])
@@ -140,6 +153,8 @@ class Configuracion:
         if not isinstance(datos, dict):
             raise ValueError("no es un objeto JSON")
         datos["pass_"] = datos.pop("pass", "")
+        # Hasta la versión 2.5 había un solo dato.
+        datos.setdefault("litros_total", datos.get("litros"))
         c = cls()
         for campo, omision in asdict(c).items():
             valor = datos.get(campo)
@@ -153,12 +168,12 @@ class Configuracion:
         return c
 
     def _a_float(self):
-        for campo in ("litros", "altura", "offset"):
+        for campo in ("litros_total", "litros", "altura", "offset"):
             setattr(self, campo, f32(getattr(self, campo)))
 
     def a_json(self):
         datos = {k.rstrip("_"): v for k, v in asdict(self).items()}
-        for campo in ("litros", "altura", "offset"):
+        for campo in ("litros_total", "litros", "altura", "offset"):
             datos[campo] = numero(datos[campo])
         return json.dumps(datos, ensure_ascii=False, indent=2)
 
@@ -169,11 +184,17 @@ class Configuracion:
 
         if not 1 <= largo(self.nombre) <= 40:
             return "el nombre del tanque debe tener de 1 a 40 caracteres"
-        if not 0 < self.litros <= 1000000:
+        if not (self.litros > 0 and self.litros_total <= 1000000):
             return "los litros deben ser mayores que 0"
-        if not medidas_validas(self.altura, self.offset):
+        if self.litros > self.litros_total:
+            return "los litros efectivos no pueden superar a los totales"
+        tipo = SENSORES.get(self.sensor)
+        if not tipo:
+            return "el tipo de sensor no es válido"
+        if not medidas_validas(self.altura, self.offset, tipo.minimo_cm):
             return ("la distancia al fondo debe superar a la del nivel máximo en "
-                    "1 cm o más, y ambas deben estar entre 2 y 400 cm")
+                    "1 cm o más, y con el sensor %s ambas deben estar entre %d y "
+                    "400 cm" % (self.sensor, tipo.minimo_cm))
         if not nombre_de_red_valido(self.host, 24, False):
             return ("la dirección .local solo admite letras, números y guiones "
                     "(24 como máximo)")
@@ -322,7 +343,7 @@ ENTRE_ENVIOS_S, VIGENCIA_ENLACE_S = 5.0, 30.0
 LARGO_MENSAJE = 400
 
 
-def medicion_a_json(estado, cm, pct, validas, nombre, capacidad):
+def medicion_a_json(estado, cm, pct, validas, nombre, capacidad, total):
     """Una medición con el formato de /nivel. Sin lectura, tres valores en null."""
     hay = not math.isnan(cm)
     return {
@@ -333,6 +354,7 @@ def medicion_a_json(estado, cm, pct, validas, nombre, capacidad):
         "lecturas_validas": validas,
         "nombre": nombre,
         "capacidad_litros": numero(capacidad),
+        "capacidad_total_litros": numero(total),
     }
 
 
@@ -345,7 +367,9 @@ def leer_medicion(datos):
 
     nombre, estado = datos.get("nombre"), datos.get("estado")
     capacidad = valor("capacidad_litros", 1000000)
-    if (estado not in ("ok", "sin_lectura", "iniciando") or capacidad is None
+    total = (valor("capacidad_total_litros", 1000000)
+             if "capacidad_total_litros" in datos else capacidad)   # la 2.5 no lo manda
+    if (estado not in ("ok", "sin_lectura", "iniciando") or capacidad is None or total is None
             or not isinstance(nombre, str)
             or not 1 <= len(nombre.encode("utf-8")) <= 40):
         return None
@@ -360,7 +384,7 @@ def leer_medicion(datos):
     validas = datos.get("lecturas_validas")
     if not isinstance(validas, int) or not 0 <= validas <= 255:
         validas = 0
-    return estado, cm, pct, validas, nombre, capacidad
+    return estado, cm, pct, validas, nombre, capacidad, total
 
 
 # ------------------------------------------------------------ la WiFi simulada
@@ -415,7 +439,7 @@ class RadioEnlace(Radio):
 
 
 # ------------------------------------------------------------------ el equipo
-ENTRE_LECTURAS_S, ENTRE_RONDAS_S = 0.060, 2.0
+ENTRE_RONDAS_S = 2.0
 DEMORA_REINICIO_S = 1.5
 VIGENCIA_S = 3 * 3600
 HORA_BASE = 1767225600             # 01/01/2026
@@ -519,14 +543,15 @@ class Esp01:
     # -- sensor.cpp ----------------------------------------------------------
 
     def _actualizar_sensor(self, ahora):
+        tipo = SENSORES[self.config.sensor]
         if not self._lecturas:
             if ahora - self._inicio_ronda < ENTRE_RONDAS_S:
                 return
             self._inicio_ronda = ahora
-        elif ahora - self._ultima_lectura < ENTRE_LECTURAS_S:
+        elif ahora - self._ultima_lectura < tipo.entre_lecturas_s:
             return
         self._ultima_lectura = ahora
-        self._lecturas.append(pulso_a_cm(self.leer_pulso_us()))
+        self._lecturas.append(pulso_a_cm(self.leer_pulso_us(), tipo.minimo_cm))
         if len(self._lecturas) < LECTURAS_POR_RONDA:
             return
         cm, validas = mediana_valida(self._lecturas, LECTURAS_MINIMAS)
@@ -677,7 +702,7 @@ class Esp01:
                                "confirmada": self.confirmado})
 
     def _leer_otro(self):
-        """Nombre y capacidad guardados, para cuando el otro no responde."""
+        """Nombre y capacidades guardados, para cuando el otro no responde."""
         if self.config.enlace:
             return None
         try:
@@ -691,9 +716,10 @@ class Esp01:
     def _guardar_otro(self):
         if self._otro_por_guardar:
             self._otro_por_guardar = False
-            *_, nombre, capacidad = self._otro[0]
+            *_, nombre, capacidad, total = self._otro[0]
             self.archivo_otro.write_text(
-                json.dumps({"nombre": nombre, "capacidad_litros": numero(capacidad)},
+                json.dumps({"nombre": nombre, "capacidad_litros": numero(capacidad),
+                            "capacidad_total_litros": numero(total)},
                            ensure_ascii=False), encoding="utf-8")
 
     def _otro_vigente(self, ahora):
@@ -748,7 +774,7 @@ class Esp01:
         estado = ("iniciando" if self.medicion is None
                   else "sin_lectura" if math.isnan(cm) else "ok")
         return medicion_a_json(estado, cm, pct, validas, self.config.nombre,
-                               self.config.litros)
+                               self.config.litros, self.config.litros_total)
 
     def nivel(self):
         datos = self._medicion_json()
@@ -769,7 +795,7 @@ class Esp01:
 
         datos = lista(self.historial, self.config.nombre, self.config.litros)
         if self._otro:
-            datos["otro"] = lista(self.historial_otro, *self._otro[0][4:])
+            datos["otro"] = lista(self.historial_otro, *self._otro[0][4:6])
         return datos
 
     def estado(self):
@@ -791,6 +817,7 @@ class Esp01:
             "version": VERSION,
             "encendido_s": int(ahora - self.encendido),
             "memoria_libre": 0,        # no se simula
+            "sensor": self.config.sensor,
             "archivos_ok": True,
             "aviso_config": self.error_config,
             "wifi": wifi,
@@ -809,17 +836,21 @@ class Esp01:
     def guardar_config(self, campos):
         """POST /config. Si algo está mal, lanza ConfigRechazada."""
         for campo in CAMPOS:
-            if campo not in campos:
+            # Las páginas anteriores no mandan estos dos: queda lo que está.
+            if campo not in campos and campo not in ("sensor", "litros_total"):
                 raise ConfigRechazada(400, "Falta el campo " + campo)
         try:
             litros, altura, offset, intervalo = (
                 self._a_numero(campos[c])
                 for c in ("litros", "altura", "offset", "intervalo_min"))
+            total = (self._a_numero(campos["litros_total"])
+                     if "litros_total" in campos
+                     else max(self.config.litros_total, litros))
         except ValueError:
             raise ConfigRechazada(400, "Hay un número mal escrito") from None
         c = Configuracion(
-            nombre=campos["nombre"], litros=litros, altura=altura, offset=offset,
-            host=campos["host"], ssid=campos["ssid"],
+            nombre=campos["nombre"], litros_total=total, litros=litros, altura=altura, offset=offset,
+            sensor=campos.get("sensor", self.config.sensor), host=campos["host"], ssid=campos["ssid"],
             ssid2=campos["ssid2"],
             # Una clave vacía significa «dejar la que está».
             pass_=campos["pass"] or (self.config.pass_ if campos["ssid"]

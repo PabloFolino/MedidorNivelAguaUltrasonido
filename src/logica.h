@@ -7,16 +7,36 @@
 
 // ---------------------------------------------------------------- Medición
 static const float US_POR_CM = 58.0f;           // ida y vuelta del sonido a unos 22 °C
-static const float DISTANCIA_MIN_CM = 2.0f;     // alcance del HC-SR04
+static const float DISTANCIA_MIN_CM = 2.0f;     // el menor alcance de todos los sensores
 static const float DISTANCIA_MAX_CM = 400.0f;
 static const uint8_t LECTURAS_POR_RONDA = 5;
 static const uint8_t LECTURAS_MINIMAS = 3;      // con menos, la ronda es «sin lectura»
 
+// Lo único que cambia de un sensor a otro. Para agregar uno que use los mismos
+// pines TRIG y ECHO, alcanza con sumar un renglón y su opción en data/config.html.
+struct TipoSensor {
+  const char *nombre;        // el que se guarda en la configuración
+  uint8_t trigUs;            // duración del pulso de disparo
+  float minimoCm;            // más cerca no mide bien
+  uint8_t entreLecturasMs;   // deja apagar el eco anterior
+};
+static const TipoSensor SENSORES[] = {
+  {"HC-SR04", 10, DISTANCIA_MIN_CM, 60},
+  {"JSN-SR04T", 20, 25.0f, 100},
+};
+
+// Devuelve nullptr si el nombre no está en la lista.
+inline const TipoSensor *buscarSensor(const char *nombre) {
+  for (const TipoSensor &s : SENSORES)
+    if (strcmp(s.nombre, nombre) == 0) return &s;
+  return nullptr;
+}
+
 // Convierte la duración del pulso ECHO en cm. Devuelve NAN si no sirve.
-inline float pulsoACm(unsigned long us) {
+inline float pulsoACm(unsigned long us, float minimoCm) {
   if (us == 0) return NAN;
   float cm = us / US_POR_CM;
-  return (cm < DISTANCIA_MIN_CM || cm > DISTANCIA_MAX_CM) ? NAN : cm;
+  return (cm < minimoCm || cm > DISTANCIA_MAX_CM) ? NAN : cm;
 }
 
 // Mediana de los valores válidos. Devuelve NAN si hay menos de `minimo`.
@@ -35,8 +55,8 @@ inline float medianaValida(const float *v, uint8_t n, uint8_t minimo, uint8_t *v
 }
 
 // La altura (sensor-fondo) debe superar al offset (sensor-nivel máximo).
-inline bool medidasValidas(float altura, float offset) {
-  return offset >= DISTANCIA_MIN_CM && altura <= DISTANCIA_MAX_CM && altura >= offset + 1.0f;
+inline bool medidasValidas(float altura, float offset, float minimoCm = DISTANCIA_MIN_CM) {
+  return offset >= minimoCm && altura <= DISTANCIA_MAX_CM && altura >= offset + 1.0f;
 }
 
 // Porcentaje de llenado, de 0 a 100. NAN si no hay lectura o las medidas no sirven.

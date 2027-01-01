@@ -68,7 +68,7 @@ INTERRUPTORES = ("sensor_conectado", "hay_red1", "hay_red2", "ver_simulado",
 
 
 def pulso_echo_us(distancia_cm, temperatura_c):
-    """Lo que hace el HC-SR04: distancia -> duración del pulso ECHO en µs.
+    """Lo que hace el sensor: distancia -> duración del pulso ECHO en µs.
 
     Sin eco devuelve 0, igual que pulseIn() cuando vence su tiempo.
     """

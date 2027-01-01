@@ -18,7 +18,7 @@ void enlaceOtroAJson(JsonObject o, uint32_t ahora);
 bool enlaceOtroMedicion(uint32_t ahora, float &cm, float &porcentaje);   // false si no hay una reciente
 const String &enlaceOtroNombre();
 float enlaceOtroCapacidad();
-void enlaceGuardarDatos();             // guarda nombre y capacidad si cambiaron
+void enlaceGuardarDatos();             // guarda nombre y capacidades si cambiaron
 
 // En el lejano: el otro medidor le está contestando.
 bool enlaceResponde(uint32_t ahora);

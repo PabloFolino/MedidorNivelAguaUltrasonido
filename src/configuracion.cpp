@@ -26,8 +26,10 @@ void configuracionLeer() {
   Configuracion c;   // lo que falte en el archivo queda con su valor por omisión
   c.nombre = doc["nombre"] | c.nombre;
   c.litros = doc["litros"] | c.litros;
+  c.litrosTotal = doc["litros_total"] | c.litros;   // hasta la versión 2.5 había un solo dato
   c.altura = doc["altura"] | c.altura;
   c.offset = doc["offset"] | c.offset;
+  c.sensor = doc["sensor"] | c.sensor;
   c.host = doc["host"] | c.host;
   c.ssid = doc["ssid"] | c.ssid;
   c.ssid2 = doc["ssid2"] | c.ssid2;
@@ -55,9 +57,11 @@ void configuracionLeer() {
 bool configuracionGuardar(const Configuracion &c) {
   JsonDocument doc;
   doc["nombre"] = c.nombre;
+  doc["litros_total"] = c.litrosTotal;
   doc["litros"] = c.litros;
   doc["altura"] = c.altura;
   doc["offset"] = c.offset;
+  doc["sensor"] = c.sensor;
   doc["host"] = c.host;
   doc["ssid"] = c.ssid;
   doc["ssid2"] = c.ssid2;
@@ -80,9 +84,13 @@ bool configuracionGuardar(const Configuracion &c) {
 
 String configuracionValidar(const Configuracion &c) {
   if (c.nombre.length() == 0 || c.nombre.length() > 40) return "el nombre del tanque debe tener de 1 a 40 caracteres";
-  if (!(c.litros > 0 && c.litros <= 1000000)) return "los litros deben ser mayores que 0";
-  if (!medidasValidas(c.altura, c.offset))
-    return "la distancia al fondo debe superar a la del nivel máximo en 1 cm o más, y ambas deben estar entre 2 y 400 cm";
+  if (!(c.litros > 0 && c.litrosTotal <= 1000000)) return "los litros deben ser mayores que 0";
+  if (!(c.litros <= c.litrosTotal)) return "los litros efectivos no pueden superar a los totales";
+  const TipoSensor *sensor = buscarSensor(c.sensor.c_str());
+  if (!sensor) return "el tipo de sensor no es válido";
+  if (!medidasValidas(c.altura, c.offset, sensor->minimoCm))
+    return "la distancia al fondo debe superar a la del nivel máximo en 1 cm o más, y con el sensor " + c.sensor +
+           " ambas deben estar entre " + String((int)sensor->minimoCm) + " y 400 cm";
   if (!nombreDeRedValido(c.host.c_str(), 24, false)) return "la dirección .local solo admite letras, números y guiones (24 como máximo)";
   if (c.ssid.length() > 32 || c.ssid2.length() > 32) return "el nombre de la red WiFi admite 32 caracteres como máximo";
   if (c.ssid2.length() > 0 && c.ssid.length() == 0) return "para usar una segunda red hay que completar la primera";

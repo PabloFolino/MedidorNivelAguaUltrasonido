@@ -84,8 +84,13 @@
         const cambio = r.p - ref;
         if (Math.abs(cambio) >= UMBRAL) {
           const l = Math.abs(cambio) * info.capacidad_litros / 100, que = cambio > 0 ? "entra" : "sale";
-          // El cambio ocurrió antes de este registro: se anota en la hora que termina en él.
-          d[que] += l; horas[new Date((r.t - 1) * 1000).getHours()][que] += l; ref = r.p;
+          d[que] += l; ref = r.p;
+          // El cambio ocurrió entre el registro anterior y este: se reparte entre esas
+          // horas según cuánto abarca de cada una. Con 75 o 90 minutos toca dos o tres.
+          for (let a = antes; a < r.t;) {
+            const b = Math.min(r.t, (Math.floor(a / 3600) + 1) * 3600);
+            horas[new Date(a * 1000).getHours()][que] += l * (b - a) / (r.t - antes); a = b;
+          }
         }
         antes = r.t;
       }

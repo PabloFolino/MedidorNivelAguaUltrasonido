@@ -15,6 +15,7 @@
     .agua { position: absolute; bottom: 0; width: 100%; height: 0; background: linear-gradient(to top, #74c7f1, #66ddee); transition: height .5s ease-in-out; }
     .tanque.falla { opacity: .35; }
     .porcentaje { font-size: 2.4em; font-weight: bold; }
+    .litros { font-size: 1.15em; white-space: nowrap; }
     .detalle { min-height: 1.4em; margin-top: 4px; }
     .porcentaje.falla { color: #ff8a80; }
     #pie { margin: 22px auto 0; font-size: .85em; color: #b9c6e8; line-height: 1.6; max-width: 640px; }
@@ -30,14 +31,14 @@
       <h1 id="nombre">Medidor de nivel</h1>
       <h3 id="capacidad"></h3>
       <div id="tanque" class="tanque"><div id="agua" class="agua"></div></div>
-      <div id="porcentaje" class="porcentaje">--%</div>
+      <div><span id="porcentaje" class="porcentaje">--%</span> <span id="litros" class="litros"></span></div>
       <div id="detalle" class="detalle"></div>
     </section>
     <section class="medidor" id="otro" hidden>
       <h1 id="otro_nombre"></h1>
       <h3 id="otro_capacidad"></h3>
       <div id="otro_tanque" class="tanque"><div id="otro_agua" class="agua"></div></div>
-      <div id="otro_porcentaje" class="porcentaje"></div>
+      <div><span id="otro_porcentaje" class="porcentaje"></span> <span id="otro_litros" class="litros"></span></div>
       <div id="otro_detalle" class="detalle"></div>
     </section>
   </div>
@@ -57,18 +58,20 @@
       $(p + "porcentaje").textContent = texto;
       $(p + "porcentaje").className = "porcentaje falla";
       $(p + "tanque").className = "tanque falla";
+      $(p + "litros").textContent = "";
       $(p + "detalle").textContent = detalle;
     }
 
     function mostrar(p, d) {
       $(p + "nombre").textContent = d.nombre;
-      $(p + "capacidad").textContent = `Capacidad ${numero(d.capacidad_litros)} litros`;
+      $(p + "capacidad").textContent = `Capacidad total: ${numero(d.capacidad_total_litros)} litros`;
       if (d.estado === "ok") {
         $(p + "agua").style.height = d.porcentaje + "%";
         $(p + "porcentaje").textContent = d.porcentaje + "%";
         $(p + "porcentaje").className = "porcentaje";
         $(p + "tanque").className = "tanque";
-        $(p + "detalle").textContent = `${numero(d.litros)} litros · ${numero(d.distancia_cm, 1)} cm desde el sensor`;
+        $(p + "litros").textContent = `${numero(d.litros)} de ${numero(d.capacidad_litros)} litros`;
+        $(p + "detalle").textContent = `${numero(d.distancia_cm, 1)} cm desde el sensor`;
       } else if (d.estado === "iniciando") {
         mostrarFalla(p, "--%", "Midiendo...");
       } else {

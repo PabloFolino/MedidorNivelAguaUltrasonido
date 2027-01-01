@@ -29,9 +29,11 @@
 
     <fieldset><legend>Tanque</legend>
       <label>Nombre<input id="nombre" name="nombre" required maxlength="40"></label>
-      <label>Litros con el nivel al 100 %<input type="number" id="litros" name="litros" required min="1" step="any"></label>
+      <label>Litros totales<small>Los del tanque lleno hasta el borde. Se muestran en el encabezado</small><input type="number" id="litros_total" name="litros_total" required min="1" step="any"></label>
+      <label>Litros efectivos<small>Los que entran desde el fondo hasta el nivel máximo del agua. Son el 100 %</small><input type="number" id="litros" name="litros" name="litros" required min="1" step="any"></label>
+      <label>Tipo de sensor<select id="sensor" name="sensor"><option value="HC-SR04">HC-SR04 (dos cápsulas)</option><option value="JSN-SR04T">JSN-SR04T (una cápsula estanca, con cable)</option></select></label>
       <label>Distancia del sensor al fondo (cm)<input type="number" id="altura" name="altura" required min="3" max="400" step="0.1"></label>
-      <label>Distancia del sensor al nivel máximo del agua (cm)<input type="number" id="offset" name="offset" required min="2" max="399" step="0.1"></label>
+      <label>Distancia del sensor al nivel máximo del agua (cm)<small id="offsetNota"></small><input type="number" id="offset" name="offset" required min="2" max="399" step="0.1"></label>
     </fieldset>
 
     <fieldset><legend>Conexión WiFi</legend>
@@ -49,7 +51,7 @@
     </fieldset>
 
     <fieldset><legend>Hora y estadísticas</legend>
-      <label>Minutos entre registros (10 a 1440)<input type="number" id="intervalo_min" name="intervalo_min" required min="10" max="1440"></label>
+      <label>Guardar un registro cada<small>Con menos de 60 minutos la memoria se gasta más rápido</small><select id="intervalo_min" name="intervalo_min"><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">60 minutos</option><option value="75">75 minutos</option><option value="90" selected>90 minutos (recomendado)</option></select></label>
       <label>Servidores de hora<small>Uno por renglón, hasta 6. Se prueban en este orden</small><textarea id="servidores_hora" name="servidores_hora" rows="4" required></textarea></label>
     </fieldset>
 
@@ -67,9 +69,12 @@
         const res = await fetch("config.json", { cache: "no-store" });
         if (!res.ok) throw new Error(res.status);
         const d = await res.json();
-        for (const c of ["nombre", "litros", "altura", "offset", "ssid", "ssid2", "host", "ap_ssid", "ap_ip", "intervalo_min"]) $(c).value = d[c];
+        // Un valor cargado por archivo que no está en la lista, por ejemplo 120.
+        if (![...$("intervalo_min").options].some(o => o.value === String(d.intervalo_min))) $("intervalo_min").add(new Option(d.intervalo_min + " minutos", d.intervalo_min));
+        for (const c of ["nombre", "litros_total", "litros", "altura", "offset", "sensor", "ssid", "ssid2", "host", "ap_ssid", "ap_ip", "intervalo_min"]) $(c).value = d[c];
         $("enlace").value = d.enlace ? "1" : "0";
         verEnlace();
+        verSensor();
         $("servidores_hora").value = d.servidores_hora.join("\n");
         $("passNota").textContent = d.pass_guardada ? "Hay una clave guardada. Vacía: no cambia" : "Todavía no hay ninguna guardada";
         $("inicial").hidden = !d.ap_pass_inicial;
@@ -77,6 +82,13 @@
         $("hostVer").textContent = d.host;
       } catch (e) { avisar("No se pudo cargar la configuración.", "error"); }
     }
+    const MINIMO = { "HC-SR04": 2, "JSN-SR04T": 25 };   // igual que SENSORES, en src/logica.h
+    function verSensor() {
+      const cm = MINIMO[$("sensor").value];
+      $("offset").min = cm;
+      $("offsetNota").textContent = `Este sensor no mide a menos de ${cm} cm`;
+    }
+    $("sensor").addEventListener("change", verSensor);
     function verEnlace() {
       const otro = $("enlace").value === "1";
       $("lSsid2").hidden = otro;
@@ -90,6 +102,10 @@
       e.preventDefault();
       if (Number($("altura").value) < Number($("offset").value) + 1) {
         avisar("La distancia al fondo debe superar a la del nivel máximo en 1 cm o más.", "error");
+        return;
+      }
+      if (Number($("litros").value) > Number($("litros_total").value)) {
+        avisar("Los litros efectivos no pueden superar a los totales.", "error");
         return;
       }
       try {

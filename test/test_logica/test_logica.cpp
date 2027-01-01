@@ -6,10 +6,27 @@ void setUp() {}
 void tearDown() {}
 
 void test_pulso() {
-  TEST_ASSERT_TRUE(isnan(pulsoACm(0)));
-  TEST_ASSERT_TRUE(isnan(pulsoACm(100)));      // 1,7 cm: fuera de alcance
-  TEST_ASSERT_TRUE(isnan(pulsoACm(23300)));    // 401,7 cm: fuera de alcance
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 65.0f, pulsoACm(3770));
+  for (const TipoSensor &s : SENSORES) {
+    TEST_ASSERT_TRUE(isnan(pulsoACm(0, s.minimoCm)));
+    TEST_ASSERT_TRUE(isnan(pulsoACm(100, s.minimoCm)));      // 1,7 cm: fuera de alcance
+    TEST_ASSERT_TRUE(isnan(pulsoACm(23300, s.minimoCm)));    // 401,7 cm: fuera de alcance
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 65.0f, pulsoACm(3770, s.minimoCm));
+  }
+}
+
+void test_sensores() {
+  const TipoSensor *hc = buscarSensor("HC-SR04"), *jsn = buscarSensor("JSN-SR04T");
+  TEST_ASSERT_NOT_NULL(hc);
+  TEST_ASSERT_NOT_NULL(jsn);
+  TEST_ASSERT_NULL(buscarSensor(""));
+  TEST_ASSERT_NULL(buscarSensor("hc-sr04"));
+  TEST_ASSERT_EQUAL(10, hc->trigUs);
+  TEST_ASSERT_EQUAL(20, jsn->trigUs);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 23.0f, pulsoACm(1334, hc->minimoCm));
+  TEST_ASSERT_TRUE(isnan(pulsoACm(1334, jsn->minimoCm)));    // 23 cm: zona ciega
+  TEST_ASSERT_TRUE(medidasValidas(140, 24, hc->minimoCm));
+  TEST_ASSERT_FALSE(medidasValidas(140, 24, jsn->minimoCm));
+  TEST_ASSERT_TRUE(medidasValidas(140, 25, jsn->minimoCm));
 }
 
 void test_mediana() {
@@ -64,6 +81,7 @@ void test_textos() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_pulso);
+  RUN_TEST(test_sensores);
   RUN_TEST(test_mediana);
   RUN_TEST(test_porcentaje);
   RUN_TEST(test_reintentos);

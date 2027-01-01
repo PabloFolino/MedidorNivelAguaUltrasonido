@@ -60,7 +60,7 @@ static bool autorizado(AsyncWebServerRequest *request) {
 
 // ---------------------------------------------------------------- GET /nivel
 void medicionAJson(JsonObject o, const char *estado, float distancia, float porcentaje, uint8_t validas,
-                   const String &nombre, float capacidad) {
+                   const String &nombre, float capacidad, float total) {
   o["estado"] = estado;
   if (!isnan(distancia)) {
     o["distancia_cm"] = roundf(distancia * 10.0f) / 10.0f;
@@ -73,12 +73,14 @@ void medicionAJson(JsonObject o, const char *estado, float distancia, float porc
   }
   o["lecturas_validas"] = validas;
   o["nombre"] = nombre;
-  o["capacidad_litros"] = capacidad;
+  o["capacidad_litros"] = capacidad;       // efectiva: la del 100 %
+  o["capacidad_total_litros"] = total;
 }
 
 void webMedicionAJson(JsonObject o) {
   const char *estado = !medicion.hayRonda ? "iniciando" : (isnan(medicion.distanciaCm) ? "sin_lectura" : "ok");
-  medicionAJson(o, estado, medicion.distanciaCm, medicion.porcentaje, medicion.validas, config.nombre, config.litros);
+  medicionAJson(o, estado, medicion.distanciaCm, medicion.porcentaje, medicion.validas, config.nombre, config.litros,
+                config.litrosTotal);
 }
 
 static void responderNivel(AsyncWebServerRequest *request) {
@@ -95,6 +97,7 @@ static void responderEstado(AsyncWebServerRequest *request) {
   doc["version"] = VERSION_PROGRAMA;
   doc["encendido_s"] = (uint32_t)(micros64() / 1000000ULL);
   doc["memoria_libre"] = ESP.getFreeHeap();
+  doc["sensor"] = config.sensor;
   doc["archivos_ok"] = archivosMontados;
   doc["aviso_config"] = errorConfig;
 
@@ -125,9 +128,11 @@ static void responderConfig(AsyncWebServerRequest *request) {
   if (!autorizado(request)) return;
   JsonDocument doc;
   doc["nombre"] = config.nombre;
+  doc["litros_total"] = config.litrosTotal;
   doc["litros"] = config.litros;
   doc["altura"] = roundf(config.altura * 10.0f) / 10.0f;
   doc["offset"] = roundf(config.offset * 10.0f) / 10.0f;
+  doc["sensor"] = config.sensor;
   doc["host"] = config.host;
   doc["ssid"] = config.ssid;
   doc["ssid2"] = config.ssid2;
@@ -168,8 +173,17 @@ static void recibirConfig(AsyncWebServerRequest *request) {
     request->send(400, "text/plain; charset=utf-8", "Hay un número mal escrito");
     return;
   }
+  // La página de la versión 2.5 no manda los litros totales: quedan los que están.
+  if (!request->hasParam("litros_total", true)) {
+    c.litrosTotal = max(config.litrosTotal, c.litros);
+  } else if (!aNumero(valor("litros_total"), c.litrosTotal)) {
+    request->send(400, "text/plain; charset=utf-8", "Hay un número mal escrito");
+    return;
+  }
   c.intervaloMin = intervalo >= 0 && intervalo <= 65535 ? (uint16_t)intervalo : 0;
   c.nombre = valor("nombre");
+  // La página de la versión 2.4 no manda el sensor: en ese caso queda el que está.
+  c.sensor = request->hasParam("sensor", true) ? valor("sensor") : config.sensor;
   c.host = valor("host");
   c.ssid = valor("ssid");
   c.ssid2 = valor("ssid2");

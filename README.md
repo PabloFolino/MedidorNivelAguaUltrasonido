@@ -12,7 +12,7 @@
 
 <div align="center">
 
-Versión: 0.1 --- Documento: README --- Programa: 2.4 --- Fecha: Diciembre de 2026
+Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 2026
 
 </div>
 
@@ -23,6 +23,8 @@ Versión: 0.1 --- Documento: README --- Programa: 2.4 --- Fecha: Diciembre de 20
 | Versión | Fecha | Autor | Descripción |
 | :-----: | :---: | :---: | :--- |
 | 0.1 | 28/12/2026 | Pablo D. Folino | Creación del documento |
+| 0.2 | 30/12/2026 | Pablo D. Folino | Sensor JSN-SR04T e intervalos de 75 y 90 minutos |
+| 0.3 | 30/12/2026 | Pablo D. Folino | Litros totales y litros efectivos |
 
 ***
 
@@ -65,6 +67,7 @@ Las pantallas son del programa real, ejecutado en una PC con sensores, red y dat
 | --- | --- |
 | ESP-01 | Módulo WiFi con un microcontrolador ESP8266 |
 | HC-SR04 | Sensor de distancia por ultrasonido |
+| JSN-SR04T | Sensor de distancia por ultrasonido, con la cápsula estanca |
 | CORS | Permiso para que una página web lea datos de otro equipo |
 | CSV | Tabla en texto, que abre Excel |
 | IP | Dirección de un equipo en la red |
@@ -79,7 +82,7 @@ Las pantallas son del programa real, ejecutado en una PC con sensores, red y dat
 
 ## 1.1 Motivación
 
-El proyecto mide el nivel de agua de los tanques de una casa y lo muestra en una página web, sin depender de un servicio externo. Cada tanque tiene un medidor con un **ESP-01** y un sensor **HC-SR04**.
+El proyecto mide el nivel de agua de los tanques de una casa y lo muestra en una página web, sin depender de un servicio externo. Cada tanque tiene un medidor con un **ESP-01** y un sensor de ultrasonido, **HC-SR04** o **JSN-SR04T**.
 
 ## 1.2 Objetivo del documento
 
@@ -119,7 +122,7 @@ El sensor se coloca arriba del tanque y mide la distancia hasta el agua. El ESP-
 
 ```
 porcentaje = (altura − distancia) / (altura − offset) · 100
-litros     = porcentaje · litros con el tanque al 100 % / 100
+litros     = porcentaje · litros efectivos / 100
 ```
 
 `altura` es la distancia del sensor al fondo, y `offset` la del sensor al nivel máximo.
@@ -135,14 +138,14 @@ Cada 2 segundos hace 5 mediciones y toma la del medio, para descartar ecos falso
 ### Componentes
 
 - ESP-01 (ESP8266, 1 MB)
-- HC-SR04
+- JSN-SR04T, de cápsula estanca, o HC-SR04. Se conectan igual
 - Regulador AMS1117 de 3,3 V
 - Resistencias de 2,7 kΩ y 4,7 kΩ, para bajar la señal del sensor de 5 V a 3,18 V
 - Cargador cerrado de 5 V
 
 > **Seguridad:** no poner 220 V dentro de la caja del sensor.
 
-Las conexiones, los pines y los pasos de armado están en [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.6.md).
+Las conexiones, los pines y los pasos de armado están en [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.7.md).
 
 ## 3.3 Arquitectura Firmware
 
@@ -170,7 +173,7 @@ Los dos medidores usan **el mismo programa**. Solo cambia el archivo de configur
 
 ## 4.1 Nivel
 
-![Figura 2. Pantalla de nivel](Documentacion/Images/README_Nivel_v0.1.png)
+![Figura 2. Pantalla de nivel](Documentacion/Images/README_Nivel_v0.2.png)
 
 *Figura 2. Pantalla de nivel, con los dos tanques.*
 
@@ -247,7 +250,7 @@ Tampoco se pueden enlazar en cadena, uno detrás de otro: un medidor enlazado en
 
 # 6. Configuración
 
-<img src="Documentacion/Images/README_Configuracion_v0.1.png" alt="Figura 6. Pantalla de configuración" width="420">
+<img src="Documentacion/Images/README_Configuracion_v0.3.png" alt="Figura 6. Pantalla de configuración" width="420">
 
 *Figura 6. Pantalla de configuración.*
 
@@ -258,15 +261,17 @@ Se entra con el botón **Configuración**. El usuario es `admin` y la clave es l
 | Grupo | Campo | Qué se pone |
 | --- | --- | --- |
 | Tanque | Nombre | El que muestran las páginas |
-| | Litros con el nivel al 100 % | Capacidad hasta el nivel máximo |
+| | Litros totales | Los del tanque lleno hasta el borde. Van en el encabezado |
+| | Litros efectivos | Los que entran desde el fondo hasta el nivel máximo. Son el 100 % |
+| | Tipo de sensor | HC-SR04 o JSN-SR04T |
 | | Distancia del sensor al fondo | En cm, medida en el tanque |
-| | Distancia del sensor al nivel máximo | En cm, medida en el tanque |
+| | Distancia del sensor al nivel máximo | En cm, medida en el tanque. Con el JSN-SR04T, 25 o más |
 | Conexión | El equipo se conecta a | La WiFi de la casa, o la red de otro medidor |
 | | Red y segunda red | La segunda es opcional, por ejemplo un extensor |
 | | Clave | La misma para las dos redes. Vacía: no cambia |
 | | Dirección en la red | El nombre que va antes de `.local` |
 | Red propia | Nombre, clave e IP | Distintos en cada equipo; la clave tiene de 8 a 63 caracteres |
-| Hora y estadísticas | Minutos entre registros | De 10 a 1440. Conviene 60 |
+| Hora y estadísticas | Guardar un registro cada | 10, 15, 30, 60, 75 o 90 minutos. Conviene 90 |
 | | Servidores de hora | De 1 a 6, en orden |
 
 Al guardar, el equipo comprueba los datos. Si algo está mal, dice qué es y no cambia nada. Si está bien, guarda y se reinicia.
@@ -279,11 +284,26 @@ Al guardar, el equipo comprueba los datos. Si algo está mal, dice qué es y no 
 | Red propia | `TanqueSecundario` | `TanquePrincipal` |
 | IP de la red propia | `192.168.6.1` | `192.168.5.1` |
 | Dirección | `tanque-secundario` | `tanque-principal` |
-| Litros | 505 | 2000 |
+| Litros totales | 505 | 2000 |
+| Litros efectivos | 407 | 2000, a ajustar |
 
-Las distancias y los litros hay que ajustarlos con las medidas de cada tanque.
+Las distancias y los litros efectivos hay que ajustarlos con las medidas de cada tanque. Si el tanque tiene el mismo ancho en toda su altura:
 
-## 6.2 Dos redes WiFi y reintentos
+```
+litros efectivos = litros totales · (distancia al fondo − distancia al nivel máximo) / altura interior
+```
+
+## 6.2 Tipo de sensor
+
+| | HC-SR04 | JSN-SR04T |
+| --- | --- | --- |
+| Resiste la humedad del tanque | No | La cápsula sí; la plaqueta va en una caja |
+| Distancia mínima | 2 cm | 25 cm |
+| Haz | Unos 15° | Unos 75°: alejarlo de paredes y caños |
+
+Si el agua llega a menos de la distancia mínima, la página muestra «Sin lectura».
+
+## 6.3 Dos redes WiFi y reintentos
 
 Con dos redes cargadas, el equipo se conecta a la de mejor señal y usa la otra si esa falla. Si no se conecta a ninguna, reintenta a los 5, 10, 30, 60 y luego cada 300 segundos. **Su red propia sigue siempre activa**, así que se puede entrar igual.
 
@@ -332,12 +352,14 @@ Respuesta de `http://tanque-secundario.local/nivel`:
 
 ```json
 {
-  "estado": "ok", "distancia_cm": 65, "porcentaje": 75, "litros": 379,
-  "lecturas_validas": 5, "nombre": "Tanque secundario", "capacidad_litros": 505,
+  "estado": "ok", "distancia_cm": 65, "porcentaje": 75, "litros": 305,
+  "lecturas_validas": 5, "nombre": "Tanque secundario", "capacidad_litros": 407,
+  "capacidad_total_litros": 505,
   "otro": {
     "vigente": true, "hace_s": 4,
     "estado": "ok", "distancia_cm": 80, "porcentaje": 60, "litros": 1200,
-    "lecturas_validas": 5, "nombre": "Tanque principal", "capacidad_litros": 2000
+    "lecturas_validas": 5, "nombre": "Tanque principal", "capacidad_litros": 2000,
+    "capacidad_total_litros": 2000
   }
 }
 ```
@@ -436,24 +458,25 @@ pio run -t uploadfs
 - Para el otro equipo, copiar `principal.json`.
 - La carpeta `privadas` tiene las claves reales y no se sube a GitHub. En `configuraciones/` están los modelos sin claves, para copiarlos ahí y completarlos.
 - Entre las dos cargas hay que volver a poner el ESP-01 en modo programación.
-- **`uploadfs` borra la configuración y el historial guardados en el equipo.** Para actualizar solo el programa alcanza con `upload`.
+- **`uploadfs` borra la configuración y el historial guardados en el equipo.** Para actualizar solo el programa alcanza con `upload`. **Para pasar a la 2.6 hacen falta las dos cargas**, porque cambia la página de configuración.
+- Los archivos de configuración vienen con el sensor `JSN-SR04T`. Si el equipo tiene un HC-SR04, cambiarlo en Configuración.
 
-El cableado para programar está en [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.6.md), y el procedimiento completo en [DT-FW-001](Documentacion/DT-FW-001_Firmware_y_Algoritmos_v0.7.md).
+El cableado para programar está en [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.7.md), y el procedimiento completo en [DT-FW-001](Documentacion/DT-FW-001_Firmware_y_Algoritmos_v0.9.md).
 
 ***
 
 # 10. Estado y documentación
 
-**La versión 2.4 compila para el ESP-01 y se probó en una PC con el hardware simulado. Todavía no se probó en un equipo real.**
+**La versión 2.6 compila para el ESP-01 y se probó en una PC con el hardware simulado. Todavía no se probó en un equipo real ni con un JSN-SR04T.** Con las anteriores, los dos equipos ya se enlazaron.
 
 | Documento | Contenido |
 | --- | --- |
-| [Índice](Documentacion/INDEX_v0.10.md) | Lista de documentos y versiones |
-| [EST-001](Documentacion/EST-001_Estado_del_Proyecto_v0.10.md) | Estado del proyecto, pendientes y prueba de banco |
-| [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.6.md) | Diagrama eléctrico, materiales y armado |
-| [DT-FW-001](Documentacion/DT-FW-001_Firmware_y_Algoritmos_v0.7.md) | Programa y algoritmos |
+| [Índice](Documentacion/INDEX_v0.12.md) | Lista de documentos y versiones |
+| [EST-001](Documentacion/EST-001_Estado_del_Proyecto_v0.12.md) | Estado del proyecto, pendientes y prueba de banco |
+| [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.7.md) | Diagrama eléctrico, materiales y armado |
+| [DT-FW-001](Documentacion/DT-FW-001_Firmware_y_Algoritmos_v0.9.md) | Programa y algoritmos |
 | [MEC-001](Documentacion/MEC-001_Piezas_3D_v0.1.md) | Piezas impresas en 3D |
-| [SIM-001](CoppeliaSim/SIM-001_Medidor_Virtual_v0.6.md) | Medidor virtual en CoppeliaSim |
+| [SIM-001](CoppeliaSim/SIM-001_Medidor_Virtual_v0.9.md) | Medidor virtual en CoppeliaSim |
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -471,5 +494,6 @@ El cableado para programar está en [DE-001](Documentacion/DE-001_Diagrama_Elect
 
 - [Hoja de datos del ESP8266EX](https://documentation.espressif.com/0a-esp8266ex_datasheet_en.html), Espressif.
 - [Manual del HC-SR04](https://web.eece.maine.edu/%7Ezhu/book/lab/HC-SR04%20User%20Manual.pdf).
+- [JSN-SR04T V3.0](https://protosupplies.com/product/jsn-sr04t-v3-0-waterproof-ultrasonic-range-finder/), Proto Supplies.
 - [Núcleo Arduino para ESP8266](https://github.com/esp8266/Arduino/tree/3.1.2), versión 3.1.2.
 - [Acceso a la red local en Chrome](https://developer.chrome.com/blog/local-network-access), Google.

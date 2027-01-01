@@ -8,9 +8,11 @@ static const char CLAVE_AP_INICIAL[] = "cambiar-1234";
 // Los valores de esta estructura son los ÚNICOS valores por omisión del programa.
 struct Configuracion {
   String nombre = "Tanque sin configurar";
-  float litros = 1000.0f;                 // con el nivel al 100 %
+  float litrosTotal = 1000.0f;            // los del tanque lleno hasta el borde; solo se muestran
+  float litros = 1000.0f;                 // efectivos: entre el fondo y el nivel del 100 %
   float altura = 140.0f;                  // cm, del sensor al fondo
   float offset = 40.0f;                   // cm, del sensor al nivel máximo del agua
+  String sensor = "HC-SR04";              // un nombre de SENSORES (logica.h)
   String host = "medidor-nivel";          // http://<host>.local
   String ssid = "";                       // vacío: solo red propia
   String ssid2 = "";                      // segunda red (extensor); vacío: no hay
@@ -19,7 +21,7 @@ struct Configuracion {
   String apSsid = "MedidorNivel";
   String apPass = CLAVE_AP_INICIAL;
   String apIp = "192.168.6.1";
-  uint16_t intervaloMin = 60;             // minutos entre registros del historial
+  uint16_t intervaloMin = 90;             // minutos entre registros del historial
   uint8_t cantServidores = 4;
   String servidores[MAX_SERVIDORES] = {"ar.pool.ntp.org", "time.google.com",
                                        "time.cloudflare.com", "pool.ntp.org"};

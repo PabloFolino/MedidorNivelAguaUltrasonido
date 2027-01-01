@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import historial_simulado
-from esp01 import (CAMPOS, NAN, REGISTRO, Configuracion, ConfigRechazada, Esp01,
+from esp01 import (CAMPOS, NAN, REGISTRO, SENSORES, Configuracion, ConfigRechazada, Esp01,
                    Historial, Radio, RadioEnlace, armar_registro, espera_reintento_s, ip_valida,
                    mediana_valida, nombre_de_red_valido, porcentaje_lleno,
                    pulso_a_cm)
@@ -22,8 +22,11 @@ class Logica(unittest.TestCase):
 
     def test_pulso(self):
         for us in (0, 100, 23300):
-            self.assertTrue(math.isnan(pulso_a_cm(us)))
-        self.assertAlmostEqual(pulso_a_cm(3770), 65, delta=0.01)
+            for tipo in SENSORES.values():
+                self.assertTrue(math.isnan(pulso_a_cm(us, tipo.minimo_cm)))
+        self.assertAlmostEqual(pulso_a_cm(3770, 25), 65, delta=0.01)
+        self.assertAlmostEqual(pulso_a_cm(1334, 2), 23, delta=0.01)
+        self.assertTrue(math.isnan(pulso_a_cm(1334, 25)))
 
     def test_mediana(self):
         self.assertEqual(mediana_valida([65, 300, 64, 66, 65.5], 3), (65.5, 5))
@@ -70,7 +73,8 @@ class ConEquipo(unittest.TestCase):
         self.radio = Radio()
         self.radio.senales = lambda c: self.redes or (-60 if self.wifi else None,
                                                       None)
-        self.config = Configuracion(ssid="Casa", pass_="clave-casa", litros=505.0)
+        self.config = Configuracion(ssid="Casa", pass_="clave-casa", litros=505.0,
+                                    intervalo_min=60)
         self.encender()
 
     def encender(self):
@@ -114,6 +118,58 @@ class Equipo(ConEquipo):
         self.lista = [20.0, 65.0, 30.0, 65.0, 65.0]
         self.pasar(1)
         self.assertEqual(self.equipo.nivel()["distancia_cm"], 65)
+
+    def test_jsn_sr04t(self):
+        self.config = Configuracion(sensor="JSN-SR04T")
+        self.encender()
+        self.assertEqual(self.equipo.estado()["sensor"], "JSN-SR04T")
+        self.pasar(0.35)                           # 5 lecturas cada 0,1 s
+        self.assertEqual(self.equipo.nivel()["estado"], "iniciando")
+        self.pasar(0.3)
+        self.assertEqual(self.equipo.nivel()["distancia_cm"], 65)
+        self.distancia = 23                        # zona ciega
+        self.pasar(3)
+        self.assertEqual(self.equipo.nivel()["estado"], "sin_lectura")
+
+    def test_registro_cada_75_y_90_minutos(self):
+        for minutos in (75, 90):
+            self.config = Configuracion(ssid="Casa", pass_="clave-casa",
+                                        intervalo_min=minutos)
+            self.carpeta = self.carpeta / str(minutos)
+            self.carpeta.mkdir()
+            self.encender()
+            self.pasar(6 * 3600, paso=1)
+            horas = [t for t, _, _ in self.registros()]
+            self.assertTrue(all(t % (minutos * 60) < 3 for t in horas[1:]))
+            self.assertIn(len(horas), (1 + 360 // minutos, 2 + 360 // minutos))
+
+    def test_litros_totales_y_efectivos(self):
+        self.rechaza(self.campos(litros_total="400"), "superar a los totales")
+        self.rechaza(self.campos(litros_total="x"), "número mal escrito")
+        self.equipo.guardar_config(self.campos(litros_total="505", litros="407"))
+        self.pasar(6)
+        r = self.equipo.nivel()
+        self.assertEqual((r["porcentaje"], r["litros"], r["capacidad_litros"],
+                          r["capacidad_total_litros"]), (75, 305, 407, 505))
+        self.equipo.guardar_config(self.campos(litros="410"))     # página de la 2.5
+        self.pasar(6)
+        self.assertEqual(self.equipo.nivel()["capacidad_total_litros"], 505)
+        (self.carpeta / "config.json").write_text('{"litros": 300}', encoding="utf-8")
+        self.encender()                            # archivo de la 2.5
+        self.assertEqual((self.equipo.error_config, self.equipo.config.litros_total),
+                         ("", 300))
+
+    def test_sensor_en_la_configuracion(self):
+        self.rechaza(self.campos(sensor="otro"), "tipo de sensor")
+        self.rechaza(self.campos(sensor="JSN-SR04T", offset="24"), "entre 25 y 400")
+        self.equipo.guardar_config(self.campos(sensor="JSN-SR04T", offset="25"))
+        self.pasar(5)
+        self.assertEqual(self.equipo.config.sensor, "JSN-SR04T")
+        campos = self.campos()                     # como la página de la 2.4
+        self.assertNotIn("sensor", campos)
+        self.equipo.guardar_config(campos)
+        self.pasar(5)
+        self.assertEqual(self.equipo.config.sensor, "JSN-SR04T")
 
     def test_sin_lectura(self):
         self.distancia = None
@@ -225,6 +281,8 @@ class Equipo(ConEquipo):
 
     def test_envios_invalidos(self):
         for campo in CAMPOS:
+            if campo in ("sensor", "litros_total"):
+                continue
             campos = self.campos()
             del campos[campo]
             self.rechaza(campos, "Falta el campo " + campo)
@@ -265,7 +323,7 @@ class Enlace(ConEquipo):
         self.senal, self.cm_lejano = -65, 80.0
         self.config.ap_ssid = "Cerca"
         self.config_lejano = Configuracion(
-            nombre="Principal", litros=2000.0, ssid="Cerca", enlace=True,
+            nombre="Principal", litros=2000.0, litros_total=2500.0, ssid="Cerca", enlace=True,
             pass_=self.config.ap_pass, ap_ssid="Lejos", ap_ip="192.168.5.1")
         self.lejano = Esp01(
             self.carpeta / "lejano.json", self.carpeta / "hl",
@@ -289,7 +347,8 @@ class Enlace(ConEquipo):
         self.assertEqual(otro, {
             "vigente": True, "hace_s": 0, "estado": "ok", "distancia_cm": 80,
             "porcentaje": 60, "litros": 1199, "lecturas_validas": 5,
-            "nombre": "Principal", "capacidad_litros": 2000})
+            "nombre": "Principal", "capacidad_litros": 2000,
+            "capacidad_total_litros": 2500})
         e = self.lejano.estado()
         self.assertEqual((e["enlace"], e["wifi"]["ip"], e["wifi"]["senal_dbm"]),
                          ("ok", "192.168.6.100", -65))
@@ -382,6 +441,12 @@ class Enlace(ConEquipo):
             self.assertAlmostEqual(t, HORA + 1090, delta=3)
             self.assertTrue(nivel & 0x4000)
 
+    def test_otro_medidor_con_la_version_anterior(self):
+        self.equipo.recibir(json.dumps({
+            "estado": "ok", "distancia_cm": 80, "porcentaje": 60,
+            "nombre": "X", "capacidad_litros": 2000}))
+        self.assertEqual(self.equipo.nivel()["otro"]["capacidad_total_litros"], 2000)
+
     def test_porcentaje_exacto(self):
         m = {"estado": "ok", "distancia_cm": 80, "porcentaje": 60,
              "nombre": "X", "capacidad_litros": 2000}
@@ -409,7 +474,7 @@ class Enlace(ConEquipo):
 
 class Simulado(unittest.TestCase):
     def test_historial_simulado(self):
-        for intervalo in (10, 60, 1440):
+        for intervalo in (10, 60, 75, 90, 1440):
             c = Configuracion(litros=505.0, intervalo_min=intervalo)
             archivos, salieron = historial_simulado.generar(c, time.time(), -10800)
             regs = [r for n in sorted(archivos)
