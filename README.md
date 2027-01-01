@@ -12,7 +12,7 @@
 
 <div align="center">
 
-Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 2026
+Versión: 0.4 --- Documento: README --- Programa: 2.6 --- Fecha: Enero de 2027
 
 </div>
 
@@ -25,6 +25,7 @@ Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 20
 | 0.1 | 28/12/2026 | Pablo D. Folino | Creación del documento |
 | 0.2 | 30/12/2026 | Pablo D. Folino | Sensor JSN-SR04T e intervalos de 75 y 90 minutos |
 | 0.3 | 30/12/2026 | Pablo D. Folino | Litros totales y litros efectivos |
+| 0.4 | 01/01/2027 | Pablo D. Folino | Lugar del sensor en cada tanque, cajas impresas en 3D y pendientes |
 
 ***
 
@@ -35,6 +36,8 @@ Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 20
 - [1. Introducción](#1-introducción)
 - [2. Objetivos](#2-objetivos)
 - [3. Arquitectura](#3-arquitectura)
+  - [3.4 Dónde va el sensor](#34-dónde-va-el-sensor)
+  - [3.5 Cajas impresas en 3D](#35-cajas-impresas-en-3d)
 - [4. Interfaz web](#4-interfaz-web)
 - [5. Conexión entre tanques](#5-conexión-entre-tanques)
 - [6. Configuración](#6-configuración)
@@ -42,6 +45,9 @@ Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 20
 - [8. Consultar el nivel desde otra página o un script](#8-consultar-el-nivel-desde-otra-página-o-un-script)
 - [9. Carga del programa](#9-carga-del-programa)
 - [10. Estado y documentación](#10-estado-y-documentación)
+  - [10.1 Pendientes](#101-pendientes)
+  - [10.2 Documentos](#102-documentos)
+  - [10.3 Carpetas](#103-carpetas)
 - [Bibliografía](#bibliografía)
 
 ***
@@ -51,13 +57,19 @@ Versión: 0.3 --- Documento: README --- Programa: 2.6 --- Fecha: Diciembre de 20
 | Figura | Descripción |
 | :----: | :--- |
 | 1 | Esquema eléctrico |
-| 2 | Pantalla de nivel, con los dos tanques |
-| 3 | Pantalla de estadísticas |
-| 4 | Conexión entre los dos tanques |
-| 5 | Más de dos tanques |
-| 6 | Pantalla de configuración |
+| 2 | Lugar del sensor en la tapa del tanque chico |
+| 3 | Lugar del sensor en los tanques Affinity |
+| 4 | Las tres cajas sobre la tapa del tanque chico |
+| 5 | Cápsula del sensor para la tapa inclinada |
+| 6 | Cápsula del sensor con corneta |
+| 7 | Caja de la fuente y el ESP-01 |
+| 8 | Pantalla de nivel, con los dos tanques |
+| 9 | Pantalla de estadísticas |
+| 10 | Conexión entre los dos tanques |
+| 11 | Más de dos tanques |
+| 12 | Pantalla de configuración |
 
-Las pantallas son del programa real, ejecutado en una PC con sensores, red y datos simulados.
+Las pantallas son del programa real, ejecutado en una PC con sensores, red y datos simulados. Las figuras 4 a 7 son modelos 3D, no fotos.
 
 ***
 
@@ -68,6 +80,7 @@ Las pantallas son del programa real, ejecutado en una PC con sensores, red y dat
 | ESP-01 | Módulo WiFi con un microcontrolador ESP8266 |
 | HC-SR04 | Sensor de distancia por ultrasonido |
 | JSN-SR04T | Sensor de distancia por ultrasonido, con la cápsula estanca |
+| Corneta | Cono que se pone delante del sensor para cerrar el haz |
 | CORS | Permiso para que una página web lea datos de otro equipo |
 | CSV | Tabla en texto, que abre Excel |
 | IP | Dirección de un equipo en la red |
@@ -145,6 +158,8 @@ Cada 2 segundos hace 5 mediciones y toma la del medio, para descartar ecos falso
 
 > **Seguridad:** no poner 220 V dentro de la caja del sensor.
 
+Lo recomendado es el cargador de 5 V, en un lugar seco. Como alternativa se diseñó una caja **aparte** para una fuente de 220 V y el ESP-01 ([sección 3.5](#35-cajas-impresas-en-3d)). Todavía no se probó.
+
 Las conexiones, los pines y los pasos de armado están en [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.7.md).
 
 ## 3.3 Arquitectura Firmware
@@ -161,6 +176,70 @@ Los dos medidores usan **el mismo programa**. Solo cambia el archivo de configur
 | `web` | Muestra las páginas y responde las consultas |
 | `configuracion` | Lee, comprueba y guarda los parámetros |
 
+## 3.4 Dónde va el sensor
+
+El JSN-SR04T abre mucho el haz, y el sonido puede rebotar en la pared, en la rosca de la tapa o en las costuras antes que en el agua. Por eso importa el lugar, y **el centro de la tapa es el peor**. Estos son los resultados de [ACU-001](Documentacion/ACU-001_Rebotes_Tanques_v0.6.md):
+
+| | Tanque chico, de 71 × 140 cm | Affinity de 1000 litros, con 3 o con 2 costuras |
+| --- | --- | --- |
+| Lugar | A 15 cm del centro de la tapa, entre dos manijas | A 5 cm del centro |
+| Corneta | Probar primero sin corneta | De 10 cm, hacia adentro del tanque |
+| Posición | Vertical, aunque la tapa sea inclinada | Vertical |
+| Qué mediría bien | De 75 a 100 % | De 30 a 100 % con 3 costuras; de 40 a 100 % con 2 |
+| Qué puede fallar | Más abajo, la lectura puede quedar fija cerca de 72 % | Más abajo, puede quedar fija cerca de 26 % con 3 costuras, o de 36 % con 2 |
+
+> **Son resultados de una simulación, no de mediciones.** Falta probarlos en los tanques.
+
+![Figura 2. Lugar del sensor en la tapa del tanque chico](Documentacion/Images/ACU-001_Rosca_Tapa_v0.6.png)
+
+*Figura 2. Lugar del sensor en la tapa del tanque chico.*
+
+Si en el tanque chico la lectura queda fija, la alternativa es una corneta de 10 cm **por encima** de la tapa. Necesita otra cápsula, que todavía no está diseñada.
+
+![Figura 3. Lugar del sensor en los tanques Affinity](Documentacion/Images/ACU-001_Affinity_Montaje_v0.6.png)
+
+*Figura 3. Lugar del sensor en los tanques Affinity.*
+
+## 3.5 Cajas impresas en 3D
+
+El JSN-SR04T separa la cápsula de la plaqueta, así que el medidor se reparte en tres cajas estancas, unidas con caño de 16,5 mm.
+
+![Figura 4. Las tres cajas sobre la tapa del tanque chico](Documentacion/Images/MEC-005_Alineacion_v0.1.png)
+
+*Figura 4. Las tres cajas sobre la tapa del tanque chico, en corte.*
+
+| Caja | Modelo | Para qué tanque | Antes de imprimir | Documento |
+| --- | --- | --- | --- | --- |
+| Plaqueta del JSN-SR04T | `CajaJSN_ver2` | Chico | Medir el cable doblado debajo de la placa (39 mm) y el alto de la bobina (13 mm) | [MEC-002](Documentacion/MEC-002_Caja_Estanca_JSN-SR04T_v0.2.md) |
+| Cápsula del sensor, para tapa inclinada | `CapsulaSensor_ver1.1` | Chico | Medir cuánto baja la tapa a 15 cm del centro. Se supuso 10 mm | [MEC-004](Documentacion/MEC-004_Capsula_Tapa_Inclinada_v0.1.md) |
+| Cápsula del sensor, con corneta | `CapsulaSensor_ver2` | Affinity | Definir el ancho de la boca, hoy de 94 mm por dentro; ACU-001 pide 100 | [MEC-003](Documentacion/MEC-003_Capsula_Estanca_Sensor_v0.2.md) |
+| Fuente de 220 V y ESP-01 | `CajaFuente_ver1` | Chico | Medir la fuente y la tapa, y probar el sensor con 3,3 V | [MEC-005](Documentacion/MEC-005_Caja_Estanca_Fuente_ESP01_v0.1.md) |
+
+**Ninguna se probó todavía.** En la caja de la plaqueta, la versión 2 cambia solo la base: sirven la tapa y la junta de la versión 1. También existe una cápsula sin corneta para una tapa plana, `CapsulaSensor_ver1` ([MEC-003 v0.1](Documentacion/MEC-003_Capsula_Estanca_Sensor_v0.1.md)).
+
+<img src="Documentacion/Images/MEC-004_Conjunto_v0.1.png" alt="Figura 5. Cápsula del sensor para la tapa inclinada" width="480">
+
+*Figura 5. Cápsula del sensor para la tapa inclinada, unida a la caja de la plaqueta.*
+
+<img src="Documentacion/Images/MEC-003_Conjunto_v0.2.png" alt="Figura 6. Cápsula del sensor con corneta" width="480">
+
+*Figura 6. Cápsula del sensor con corneta, vista desde adentro del tanque.*
+
+<img src="Documentacion/Images/MEC-005_Conjunto_v0.1.png" alt="Figura 7. Caja de la fuente y el ESP-01" width="480">
+
+*Figura 7. Caja de la fuente y el ESP-01.*
+
+La caja de la fuente lleva los 220 V en un compartimiento separado del ESP-01, y a la caja del sensor solo llega baja tensión.
+
+> **Peligro: 220 V.** Cortar la térmica antes de abrirla. Necesita disyuntor diferencial y un fusible de 500 mA. Leer antes la sección de seguridad de [MEC-005](Documentacion/MEC-005_Caja_Estanca_Fuente_ESP01_v0.1.md).
+
+Esa fuente entrega 3,3 V, y el JSN-SR04T puede funcionar mal con esa tensión:
+
+- **Si en la prueba mide bien,** Echo va directo a RX, sin las resistencias de 2,7 kΩ y 4,7 kΩ.
+- **Si falla,** hay que usar una fuente de 5 V, el regulador y las dos resistencias, como en la figura 1.
+
+Para las piezas conviene PETG o ASA, porque el PLA se ablanda al sol.
+
 ***
 
 # 4. Interfaz web
@@ -173,9 +252,9 @@ Los dos medidores usan **el mismo programa**. Solo cambia el archivo de configur
 
 ## 4.1 Nivel
 
-![Figura 2. Pantalla de nivel](Documentacion/Images/README_Nivel_v0.2.png)
+![Figura 8. Pantalla de nivel](Documentacion/Images/README_Nivel_v0.2.png)
 
-*Figura 2. Pantalla de nivel, con los dos tanques.*
+*Figura 8. Pantalla de nivel, con los dos tanques.*
 
 Se actualiza cada 2 segundos. Al pie muestra la red en uso, la señal y la hora.
 
@@ -187,9 +266,9 @@ Se actualiza cada 2 segundos. Al pie muestra la red en uso, la señal y la hora.
 
 ## 4.2 Estadísticas
 
-![Figura 3. Pantalla de estadísticas](Documentacion/Images/README_Estadisticas_v0.1.png)
+![Figura 9. Pantalla de estadísticas](Documentacion/Images/README_Estadisticas_v0.1.png)
 
-*Figura 3. Pantalla de estadísticas, con datos simulados.*
+*Figura 9. Pantalla de estadísticas, con datos simulados.*
 
 Muestra el nivel en el tiempo, los litros que entran y salen por día y el promedio según la hora. Se puede elegir el tanque y el período, y descargar todo en CSV.
 
@@ -199,9 +278,9 @@ Muestra el nivel en el tiempo, los litros que entran y salen por día y el prome
 
 ## 5.1 Dos tanques
 
-![Figura 4. Conexión entre los dos tanques](Documentacion/Images/README_Dos_Tanques_v0.1.svg)
+![Figura 10. Conexión entre los dos tanques](Documentacion/Images/README_Dos_Tanques_v0.1.svg)
 
-*Figura 4. Conexión entre los dos tanques.*
+*Figura 10. Conexión entre los dos tanques.*
 
 El tanque principal está lejos y no llega a la WiFi de la casa. Por eso se conecta al medidor más cercano, el secundario:
 
@@ -222,9 +301,9 @@ Si el principal deja de responder por 30 segundos, la página muestra «Sin cone
 
 **Por ahora el proyecto es para dos tanques.** Esta sección explica cómo se podría ampliar.
 
-![Figura 5. Más de dos tanques](Documentacion/Images/README_Mas_Tanques_v0.1.svg)
+![Figura 11. Más de dos tanques](Documentacion/Images/README_Mas_Tanques_v0.1.svg)
 
-*Figura 5. Más de dos tanques.*
+*Figura 11. Más de dos tanques.*
 
 ### Opción A: cada tanque conectado a la WiFi
 
@@ -250,9 +329,9 @@ Tampoco se pueden enlazar en cadena, uno detrás de otro: un medidor enlazado en
 
 # 6. Configuración
 
-<img src="Documentacion/Images/README_Configuracion_v0.3.png" alt="Figura 6. Pantalla de configuración" width="420">
+<img src="Documentacion/Images/README_Configuracion_v0.3.png" alt="Figura 12. Pantalla de configuración" width="420">
 
-*Figura 6. Pantalla de configuración.*
+*Figura 12. Pantalla de configuración.*
 
 Se entra con el botón **Configuración**. El usuario es `admin` y la clave es la de la red propia del equipo.
 
@@ -292,6 +371,21 @@ Las distancias y los litros efectivos hay que ajustarlos con las medidas de cada
 ```
 litros efectivos = litros totales · (distancia al fondo − distancia al nivel máximo) / altura interior
 ```
+
+### Valores calculados para el JSN-SR04T
+
+Son los de [ACU-001](Documentacion/ACU-001_Rebotes_Tanques_v0.6.md) y sirven como **punto de partida**. Hay que reemplazarlos por lo que se mida en cada tanque, desde la cara del sensor.
+
+| Campo | Tanque chico, sin corneta | Affinity, con la corneta hacia adentro |
+| --- | --- | --- |
+| Distancia al fondo | 138 cm | 141 cm |
+| Distancia al nivel máximo | 26 cm | 30 cm |
+| Litros totales | 554 | 1042 |
+| Litros efectivos | 443 | 820 |
+
+Los del tanque chico no coinciden con los 505 y 407 litros de la tabla anterior, porque salen de otras medidas: 71 cm de diámetro y el agua a 28 cm de la tapa.
+
+Con el tanque lleno queda poco margen: el programa descarta todo lo que está a menos de 25 cm.
 
 ## 6.2 Tipo de sensor
 
@@ -469,14 +563,40 @@ El cableado para programar está en [DE-001](Documentacion/DE-001_Diagrama_Elect
 
 **La versión 2.6 compila para el ESP-01 y se probó en una PC con el hardware simulado. Todavía no se probó en un equipo real ni con un JSN-SR04T.** Con las anteriores, los dos equipos ya se enlazaron.
 
+El lugar del sensor está calculado y las cajas están diseñadas, pero falta probarlos.
+
+## 10.1 Pendientes
+
+| Tema | Qué falta |
+| --- | --- |
+| Seguridad | Sacar los 220 V de la caja del sensor del equipo ya armado ([EST-001](Documentacion/EST-001_Estado_del_Proyecto_v0.12.md), S-01) |
+| Programa | Probar la versión 2.6 en los equipos, con un JSN-SR04T |
+| Tanque chico | Medir cuánto baja la tapa a 15 cm del centro, antes de perforarla |
+| Tanque chico | Probar el sensor en ese lugar con el agua por debajo de 70 %, para ver si la lectura queda fija |
+| Affinity | Definir el ancho de la boca de la corneta y medir las costuras |
+| Fuente de 220 V | Medirla y probar el JSN-SR04T con 3,3 V |
+| Cajas | Imprimirlas y probar que no entre agua |
+| Mejoras propuestas del programa | Avisar si la lectura queda fija, descartar saltos imposibles y mostrar «Lleno» cuando el agua está demasiado cerca del sensor |
+
+## 10.2 Documentos
+
+Los enlaces llevan a la última versión de cada documento.
+
 | Documento | Contenido |
 | --- | --- |
-| [Índice](Documentacion/INDEX_v0.12.md) | Lista de documentos y versiones |
+| [Índice](Documentacion/INDEX_v0.13.md) | Lista de documentos y versiones |
 | [EST-001](Documentacion/EST-001_Estado_del_Proyecto_v0.12.md) | Estado del proyecto, pendientes y prueba de banco |
 | [DE-001](Documentacion/DE-001_Diagrama_Electrico_v0.7.md) | Diagrama eléctrico, materiales y armado |
 | [DT-FW-001](Documentacion/DT-FW-001_Firmware_y_Algoritmos_v0.9.md) | Programa y algoritmos |
-| [MEC-001](Documentacion/MEC-001_Piezas_3D_v0.1.md) | Piezas impresas en 3D |
+| [MEC-001](Documentacion/MEC-001_Piezas_3D_v0.1.md) | Piezas impresas en 3D para el HC-SR04 |
+| [MEC-002](Documentacion/MEC-002_Caja_Estanca_JSN-SR04T_v0.2.md) | Caja de la plaqueta del JSN-SR04T |
+| [MEC-003](Documentacion/MEC-003_Capsula_Estanca_Sensor_v0.2.md) | Cápsula del sensor con corneta, para los Affinity |
+| [MEC-004](Documentacion/MEC-004_Capsula_Tapa_Inclinada_v0.1.md) | Cápsula del sensor para la tapa inclinada del tanque chico |
+| [MEC-005](Documentacion/MEC-005_Caja_Estanca_Fuente_ESP01_v0.1.md) | Caja de la fuente de 220 V y el ESP-01 |
+| [ACU-001](Documentacion/ACU-001_Rebotes_Tanques_v0.6.md) | Dónde poner el JSN-SR04T en cada tanque, según la simulación de los rebotes |
 | [SIM-001](CoppeliaSim/SIM-001_Medidor_Virtual_v0.9.md) | Medidor virtual en CoppeliaSim |
+
+## 10.3 Carpetas
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -485,7 +605,14 @@ El cableado para programar está en [DE-001](Documentacion/DE-001_Diagrama_Elect
 | `ejemplos/` | Página y script para consultar el nivel |
 | `test/` | Pruebas de los cálculos |
 | `Documentacion/` | Documentos en `.md` y `.html` |
+| `Documentacion/Simulacion/` | Programas que calculan los rebotes de ACU-001 |
 | `Modelos3D/` | Piezas de la caja |
+| [Caja de la plaqueta](Modelos3D/Caja%20de%20la%20electrónica%20del%20sensor%20JSN-SR04T) | `CajaJSN_ver1` y `ver2` |
+| [Cápsula para la tapa inclinada](Modelos3D/Porta%20sensor%20JSN-RS04%20inclinado) | `CapsulaSensor_ver1.1` |
+| [Cápsula con corneta](Modelos3D/Porta%20Sensor%20con%20cono%20JSN-SR04T) | `CapsulaSensor_ver2` |
+| [Cápsula para tapa plana](Modelos3D/Porta%20sensor%20JSN-04T) | `CapsulaSensor_ver1` |
+| [Caja de la fuente y el ESP-01](Modelos3D/Caja%20de%20la%20fuente%20y%20el%20ESP-01) | `CajaFuente_ver1` |
+| [Piezas para el HC-SR04](Modelos3D/Sensor%20HC-SR04) | Las del equipo ya armado |
 | `CoppeliaSim/` | Simulación |
 
 ***
